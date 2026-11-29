@@ -1,9 +1,4 @@
--- New inventory items. Feed is counted in bags.
-insert into product (name, unit) values ('Feeders', 'pc'), ('Feed', 'bag');
-
--- Selling is done by package, so per-product suggested prices are no longer meaningful.
-update product set default_price = null;
-
+-- Sales: packages (with the starting packages), deliveries and their idempotency keys.
 create table sales_package (
   id     bigint generated always as identity primary key,
   sku    varchar(40)   not null unique,
@@ -39,7 +34,7 @@ create sequence delivery_code_seq;
 create table delivery (
   id             bigint generated always as identity primary key,
   code           varchar(20)   not null unique,
-  status         varchar(12)   not null check (status in ('ACTIVE','DONE','CANCELLED')),
+  status         varchar(12)   not null check (status in ('ACTIVE','DONE','CANCELLED','RETURNED')),
   customer_name  varchar(120)  not null,
   driver_name    varchar(120)  not null,
   from_branch_id bigint        not null references branch(id),
@@ -50,12 +45,19 @@ create table delivery (
   payment_method varchar(20)   not null,
   cancel_reason  varchar(255),
   cancelled_at   timestamptz,
+  -- A DONE delivery can come back as a whole (DONE -> RETURNED); it keeps its completion time.
+  return_reason  varchar(255),
+  returned_at    timestamptz,
   created_by     bigint        not null references app_user(id),
   created_at     timestamptz   not null,
-  constraint ck_delivery_done      check ((status = 'DONE') = (completed_at is not null)),
-  constraint ck_delivery_cancelled check ((status = 'CANCELLED') = (cancel_reason is not null and cancelled_at is not null))
+  constraint ck_delivery_done      check ((status in ('DONE','RETURNED')) = (completed_at is not null)),
+  constraint ck_delivery_cancelled check ((status = 'CANCELLED') = (cancel_reason is not null and cancelled_at is not null)),
+  constraint ck_delivery_returned  check ((status = 'RETURNED') = (return_reason is not null and returned_at is not null))
 );
 create index ix_delivery_status_started on delivery (status, started_at desc);
+-- Serve the default list order (newest first, no status filter) and the branch filter.
+create index ix_delivery_started_id on delivery (started_at desc, id desc);
+create index ix_delivery_branch_started on delivery (from_branch_id, started_at desc);
 
 -- Snapshot of what was sold: later package edits never change a past delivery.
 create table delivery_line (
@@ -67,3 +69,23 @@ create table delivery_line (
   line_total   numeric(14,2) not null check (line_total > 0),
   primary key (delivery_id, package_id)
 );
+
+-- Idempotency keys for delivery creation.
+-- A client sends an Idempotency-Key header when creating a delivery; this table remembers which delivery that key
+-- produced, so a double submit (retry, double click) returns the original delivery instead of creating a second one.
+-- The row is inserted in the same transaction as the delivery, so a key never exists without its delivery.
+create table delivery_idempotency (
+  -- Client-chosen key, 1-100 characters (length is also validated by the API).
+  idempotency_key varchar(100) not null,
+  -- The user who sent it. Keys are scoped per user, so two users can never see or collide with each other's keys.
+  user_id         bigint       not null references app_user(id),
+  -- The delivery the first request created; returned again for repeats.
+  delivery_id     bigint       not null references delivery(id),
+  -- When the key was first used (UTC instant).
+  created_at      timestamptz  not null,
+  -- Uniqueness of (key, user) is what guarantees at most one delivery per key even under concurrent requests.
+  primary key (idempotency_key, user_id)
+);
+
+-- Supports looking up (and cleaning up) keys by delivery; the primary key already covers lookups by key and user.
+create index delivery_idempotency_delivery_idx on delivery_idempotency (delivery_id);

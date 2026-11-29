@@ -1,10 +1,4 @@
--- Weighted average cost per product and branch; updated atomically with the quantity.
-alter table stock_balance
-  add column avg_unit_cost numeric(14,4) not null default 0 check (avg_unit_cost >= 0);
-
--- Movements carry the cost per unit: purchase price on the way in, average cost at that moment on the way out.
-alter table stock_movement alter column unit_cost type numeric(14,4);
-
+-- Finance: append-only financial ledger.
 -- Append-only financial ledger (PHP). Amounts are always positive; the type decides the meaning.
 create table financial_entry (
   id             bigint generated always as identity primary key,
@@ -30,6 +24,3 @@ create table financial_entry (
 );
 create index ix_entry_date   on financial_entry (occurred_on, id);
 create index ix_entry_source on financial_entry (source_type, source_id);
-
--- 20 PHP for a nipple is its purchase cost, not a selling price. Selling prices will come from packages (delivery slice).
-update product set default_price = null where name = 'Nipple';
