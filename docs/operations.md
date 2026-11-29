@@ -44,7 +44,7 @@ The API speaks plain HTTP. Put a reverse proxy with TLS (Caddy, nginx, Cloudflar
 ## 2. Upgrade
 
 ```powershell
-./scripts/backup.ps1                       # always back up first
+./scripts/backup.sh                        # always back up first
 git pull
 docker compose -f compose.prod.yaml --env-file .env up -d --build
 docker compose -f compose.prod.yaml --env-file .env logs -f app    # watch Flyway apply migrations
@@ -61,13 +61,10 @@ Migrations only move forward, so a rollback depends on whether the new version a
 
 ## 4. Backups
 
-Dumps are `pg_dump` custom format (`.dump`), named `ausan-YYYYMMDD-HHMMSS.dump`.
+The scripts in `scripts/` are bash. On Windows run them from Git Bash or WSL (Docker Desktop must be running). Dumps are `pg_dump` custom format (`.dump`), named `ausan-YYYYMMDD-HHMMSS.dump`.
 
-```powershell
-./scripts/backup.ps1                                     # to .\backups, keep 14
-./scripts/backup.ps1 -BackupDir D:\ausan-backups -Keep 30
-```
 ```bash
+./scripts/backup.sh                                     # to ./backups, keep 14
 BACKUP_DIR=/srv/ausan-backups BACKUP_KEEP=30 ./scripts/backup.sh
 ```
 
@@ -84,32 +81,30 @@ Linux cron (`crontab -e`):
 
 Windows Task Scheduler (run as the user that runs Docker Desktop):
 ```powershell
-$action  = New-ScheduledTaskAction -Execute "pwsh.exe" -Argument "-NoProfile -File C:\ausan-poultry-system\scripts\backup.ps1 -BackupDir D:\ausan-backups"
-$trigger = New-ScheduledTaskTrigger -Daily -At 2am
-Register-ScheduledTask -TaskName "Ausan backup" -Action $action -Trigger $trigger
+schtasks /Create /TN "Ausan backup" /SC DAILY /ST 02:00 /TR "bash -lc 'cd /c/ausan-poultry-system && BACKUP_DIR=/d/ausan-backups ./scripts/backup.sh'"
 ```
 
 ## 5. Restore (and the restore drill)
 
-`restore.ps1` / `restore.sh` load a dump into an **empty** database after you type `RESTORE` to confirm. Use `-Yes` / `--yes` to skip the prompt in automation. They stop at the first error.
+`scripts/restore.sh <dump>` loads a dump into an **empty** database after you type `RESTORE` to confirm (`--yes` skips the prompt). It stops at the first error.
 
 **Drill (do it once now, then every few months):** restore into a scratch database and look at it, without touching production.
 
-```powershell
+```bash
 docker compose -f compose.prod.yaml --env-file .env exec -T postgres psql -U poultry -d postgres -c "create database drill"
 # make a copy of .env with POSTGRES_DB=drill, then:
-./scripts/restore.ps1 .\backups\ausan-20261120-020000.dump -EnvFile .env.drill
+COMPOSE_ENV=.env.drill ./scripts/restore.sh ./backups/ausan-20261120-020000.dump
 docker compose -f compose.prod.yaml --env-file .env exec -T postgres psql -U poultry -d drill -c "select count(*) from financial_entry"
 docker compose -f compose.prod.yaml --env-file .env exec -T postgres psql -U poultry -d postgres -c "drop database drill"
 ```
 
 **Real disaster recovery** (the live database is damaged or the release must be undone):
 
-```powershell
+```bash
 docker compose -f compose.prod.yaml --env-file .env stop app
 # replace the database with an empty one:
 docker compose -f compose.prod.yaml --env-file .env exec -T postgres psql -U poultry -d postgres -c "drop database poultry" -c "create database poultry"
-./scripts/restore.ps1 .\backups\<chosen>.dump
+./scripts/restore.sh ./backups/<chosen>.dump
 docker compose -f compose.prod.yaml --env-file .env start app
 ```
 

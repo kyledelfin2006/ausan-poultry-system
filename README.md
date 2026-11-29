@@ -228,7 +228,7 @@ Production runs two containers, `app` and `postgres`, on one private Compose net
 | `compose.prod.yaml` | Production: app + PostgreSQL, settings from `.env` |
 | `.env.example` | Template for production settings |
 | `.dockerignore` | Keeps the build context small |
-| `scripts/backup.{sh,ps1}`, `scripts/restore.{sh,ps1}` | Backup and restore |
+| `scripts/backup.sh`, `scripts/restore.sh` | Backup and restore (bash; on Windows use Git Bash or WSL) |
 
 ### The application image (Dockerfile)
 
@@ -253,8 +253,8 @@ docker compose -f compose.prod.yaml --env-file .env up -d --build
 
 | Script | Does |
 |---|---|
-| `scripts/backup.sh` / `backup.ps1` | `pg_dump` (custom format) to `ausan-YYYYMMDD-HHMMSS.dump`, writes to a `.partial` file first, prunes to the newest `BACKUP_KEEP` (default 14) |
-| `scripts/restore.sh` / `restore.ps1` | Restores a dump into the compose database |
+| `scripts/backup.sh` | `pg_dump` (custom format) to `ausan-YYYYMMDD-HHMMSS.dump`, writes to a `.partial` file first, prunes to the newest `BACKUP_KEEP` (default 14) |
+| `scripts/restore.sh` | Restores a dump into the compose database |
 
 Scheduling examples (cron, Windows Task Scheduler) and a restore drill are in [docs/operations.md](docs/operations.md).
 
@@ -314,7 +314,7 @@ Triggers: every pull request and every push to `main`; a newer push to the same 
 | Development | `./mvnw spring-boot:run` with the `compose.yaml` PostgreSQL |
 | Production | `compose.prod.yaml` on a host you control, settings from `.env` |
 
-Deployment is manual: clone, create `.env` from `.env.example`, run `docker compose -f compose.prod.yaml --env-file .env up -d --build`. Flyway applies pending migrations on start. To upgrade, back up (`./scripts/backup.ps1` or `.sh`), pull and rerun the same command. Migrations are forward-only, so rolling back across one means restoring the backup. Full steps, backups, restore drill and troubleshooting: [docs/operations.md](docs/operations.md).
+Deployment is manual: clone, create `.env` from `.env.example`, run `docker compose -f compose.prod.yaml --env-file .env up -d --build`. Flyway applies pending migrations on start. To upgrade, back up (`./scripts/backup.sh`), pull and rerun the same command. Migrations are forward-only, so rolling back across one means restoring the backup. Full steps, backups, restore drill and troubleshooting: [docs/operations.md](docs/operations.md).
 
 ## Testing
 
