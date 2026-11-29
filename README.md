@@ -333,6 +333,7 @@ The suite has pure unit tests, integration tests against real PostgreSQL 17 (Tes
 Repo map:
 
 ```
+AGENTS.md, CLAUDE.md             rules and architecture briefing for AI agents and new contributors
 assets/                          logo
 docs/product.md                  what it does, roles, user flow, glossary
 docs/architecture/               overview, data model, ledgers and concurrency, key flows, decisions
@@ -347,7 +348,7 @@ src/test/java/kyle/poultry/      tests
 
 ## Contributing
 
-1. Branch from `main` and open a pull request; CI must pass.
+1. Read [AGENTS.md](AGENTS.md) for the architecture rules and invariants. Branch from `main` and open a pull request; CI must pass.
 2. Run `./mvnw verify` locally (Docker running) before pushing.
 3. Follow the [pull request template](.github/pull_request_template.md): tests for new behaviour, API changes reflected in `docs/api/` and the OpenAPI snapshot, decisions recorded in `docs/architecture/decisions.md`, modules talking only through `*Api` interfaces.
 4. Never edit an applied Flyway migration (V1-V6 and any applied later): changing one breaks every existing database. Add a new migration. V1-V6 are a squashed baseline written before the first deployment; from the first deployed database onward this rule is strict.
