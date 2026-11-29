@@ -1,9 +1,4 @@
--- V20: audit trail of master-data changes, and a per-user token version for sign-out / password-change revocation.
-
--- Every access token carries the user's token_version at login (claim "ver"). A request is refused when the claim no
--- longer matches this column, so logout and password changes end all of that user's sessions immediately. Tokens issued
--- before this migration have no claim; they are read as version 0, which matches the default, so nobody is signed out.
-alter table app_user add column token_version integer not null default 0;
+-- Audit trail of master-data changes.
 
 -- Append-only record of WHO changed users, products, packages and branches. The module owns this table; other modules
 -- write to it only through AuditApi. There is deliberately no foreign key to app_user: the username is copied into the
