@@ -10,11 +10,17 @@
   <img alt="CD: image publish, pull-based deploy" src="https://img.shields.io/badge/CD-pull--based-lightgrey?logo=github">
   <img alt="Java 25" src="https://img.shields.io/badge/Java-25-ED8B00?logo=openjdk&logoColor=white">
   <img alt="Spring Boot 4.1.2" src="https://img.shields.io/badge/Spring%20Boot-4.1.2-6DB33F?logo=springboot&logoColor=white">
-  <img alt="React: planned" src="https://img.shields.io/badge/React-planned-lightgrey?logo=react&logoColor=white">
-  <img alt="TypeScript: planned" src="https://img.shields.io/badge/TypeScript-planned-lightgrey?logo=typescript&logoColor=white">
+  <img alt="React 19: foundation built" src="https://img.shields.io/badge/React-19%20foundation-61DAFB?logo=react&logoColor=black">
+  <img alt="TypeScript" src="https://img.shields.io/badge/TypeScript-5.9-3178C6?logo=typescript&logoColor=white">
   <img alt="PostgreSQL 17" src="https://img.shields.io/badge/PostgreSQL-17-4169E1?logo=postgresql&logoColor=white">
   <img alt="Docker" src="https://img.shields.io/badge/Docker-Containerized-2496ED?logo=docker&logoColor=white">
 </p>
+
+<p align="center">
+  <img src="assets/readme/ausan-demo.gif" alt="Ausan in demo mode: sign in with a demo account, the app frame, Settings, and resetting the demo data" width="860">
+</p>
+
+> **Try Ausan:** `docker compose -f compose.demo.yaml up` ([details](#run-with-docker-offline)), open <http://localhost:8080> and sign in with the public [demo accounts](#demo-accounts). It seeds stock at both branches, deliveries in every state and a low-stock alert, and the owner can reset everything from **Settings**. No public instance is deployed yet; run it locally with the [Quick Start](#quick-start).
 
 > **Naming.** The official name of the system is **Ausan Poultry System**; the repository is `ausan-poultry-system`. The Maven artifact (`poultry`) and Java package (`kyle.poultry`) are technical identifiers and keep their names.
 
@@ -34,7 +40,7 @@ Before the system, stock, deliveries and money lived in paper logs, notepads and
 | Tests | JUnit 5, Testcontainers (real PostgreSQL), ArchUnit, JaCoCo, Spring REST Docs |
 | Packaging | Docker (multi-stage, layered jar), Docker Compose |
 | CI | GitHub Actions, Dependabot |
-| Frontend | React + Vite + TypeScript, **not started** |
+| Frontend | React 19, Vite, TypeScript, Tailwind CSS, TanStack Query, in `frontend/`, served by the Spring Boot app from the same image: **foundation built** (sign-in, app shell, settings) |
 
 ## Table of Contents
 
@@ -42,8 +48,14 @@ Before the system, stock, deliveries and money lived in paper logs, notepads and
 - [Features](#features)
 - [Architecture](#architecture)
 - [Engineering problems solved](#engineering-problems-solved)
-- [Demo Accounts](#demo-accounts)
 - [Quick Start](#quick-start)
+  - [Run with Docker (offline)](#run-with-docker-offline)
+  - [Run with demo data](#run-with-demo-data)
+  - [Run offline](#run-offline)
+  - [Frontend (development)](#frontend-development)
+- [Demo Accounts](#demo-accounts)
+  - [What the demo data contains](#what-the-demo-data-contains)
+  - [Reset data to default](#reset-data-to-default)
 - [Configuration & Secrets Management](#configuration--secrets-management)
   - [Environment Variables](#environment-variables)
   - [CI/CD Secrets](#cicd-secrets)
@@ -54,6 +66,7 @@ Before the system, stock, deliveries and money lived in paper logs, notepads and
   - [File inventory](#file-inventory)
   - [The application image (Dockerfile)](#the-application-image-dockerfile)
   - [Local stack (compose.yaml)](#local-stack-composeyaml)
+  - [Demo stack (compose.demo.yaml)](#demo-stack-composedemoyaml)
   - [Production stack (compose.prod.yaml)](#production-stack-composeprodyaml)
   - [Operations scripts](#operations-scripts)
   - [Networking, ports, volumes, and health](#networking-ports-volumes-and-health)
@@ -110,10 +123,6 @@ Full detail: [architecture overview](docs/architecture/overview.md), [data model
 - **Immediate session revocation.** Tokens are stateless, but the user is re-checked on every request, so deactivating a user or logging out ends their sessions at once.
 - **A contract the frontend can trust.** The OpenAPI spec is generated from the code and compared with the committed copy by a snapshot test, and error codes are stable and tested.
 
-## Demo Accounts
-
-There are **no seeded demo accounts** and no demo data. The first OWNER is created from environment variables when the user table is empty (see [Configuration](#configuration--secrets-management)); that owner creates ASSISTANT accounts through `POST /api/users`. For local development, use the throw-away values shown in [Installation](#installation).
-
 ## Quick Start
 
 ### Prerequisites
@@ -144,6 +153,116 @@ $env:APP_BOOTSTRAP_OWNER_PASSWORD = "dev-owner-password"
 bash: `export` the same three variables, then `./mvnw spring-boot:run`.
 
 The API is then on <http://localhost:8080>. Log in and call it as shown in the [integration guide](docs/api/integration-guide.md).
+
+### Run with Docker (offline)
+
+The whole application in Docker, with nothing else installed: one image serves the UI and the API, next to a throw-away PostgreSQL. Build once while online, then it runs with no connection:
+
+```powershell
+docker compose -f compose.demo.yaml build               # once, online (base images, Maven and npm packages)
+docker compose -f compose.demo.yaml up -d --pull never  # any time, offline; open http://localhost:8080
+docker compose -f compose.demo.yaml down                # stop; the demo data is discarded
+```
+
+If port 8080 is taken, set `$env:DEMO_PORT = "8082"` (bash: `DEMO_PORT=8082 docker compose ...`) and open that port instead. Sign in with the [demo accounts](#demo-accounts). After changing the code, rebuild with `up --build`. This runs the production build of the UI under the production security headers, so it is also the quickest check of what a deploy will serve.
+
+### Run with demo data
+
+On Windows, one command starts everything (database, backend, frontend) and opens the browser; it works offline after a one-time preparation, see [Run offline](#run-offline):
+
+```powershell
+./scripts/run-demo.ps1
+```
+
+By hand, on any OS: start a throw-away database (it is deleted when stopped), then the app in demo mode. It seeds the [demo accounts](#demo-accounts) on first start; the dev `compose.yaml` volume is left alone.
+
+```powershell
+docker run --rm -d --name ausan-demo-db -e POSTGRES_DB=poultry -e POSTGRES_USER=poultry -e POSTGRES_PASSWORD=poultry -p 127.0.0.1:55432:5432 postgres:17
+
+$env:APP_SECURITY_JWT_SECRET = [Convert]::ToBase64String([Security.Cryptography.RandomNumberGenerator]::GetBytes(48))
+$env:SPRING_PROFILES_ACTIVE = "demo"
+./mvnw spring-boot:run "-Dspring-boot.run.arguments=--spring.docker.compose.enabled=false --spring.datasource.url=jdbc:postgresql://127.0.0.1:55432/poultry --spring.datasource.username=poultry --spring.datasource.password=poultry"
+```
+
+Then start the frontend (next section) and sign in at <http://localhost:5173>. Stop with `Ctrl+C` and `docker stop ausan-demo-db`.
+
+### Run offline
+
+Nothing in the running app needs the internet: fonts and icons are bundled, the browser talks only to the local frontend server, and the backend talks only to the local PostgreSQL container. Only the **first** setup downloads things, so do it once while online:
+
+```powershell
+./scripts/run-demo.ps1 -Prepare
+```
+
+That pulls the `postgres:17` image, downloads every Maven dependency and plugin (a package build with tests skipped) and installs the frontend packages from `package-lock.json`. After that, with no connection:
+
+```powershell
+./scripts/run-demo.ps1                 # database + backend + frontend, then opens http://localhost:5173
+./scripts/run-demo.ps1 -ApiPort 8081   # if port 8080 is taken (also -WebPort, -DbPort, -NoBrowser)
+./scripts/run-demo.ps1 -Stop           # stops all three; the demo data is deleted and re-seeded next time
+```
+
+The script never downloads anything on a normal run: Docker uses `--pull never`, Maven runs with `-o` (offline) and Vite serves from `node_modules`. It stops with a clear message if something was not prepared. The backend and frontend run in their own windows so you can watch their logs. It needs PowerShell 7 and Docker Desktop.
+
+The same thing by hand (macOS, Linux or Git Bash), after `docker pull postgres:17`, `./mvnw -DskipTests package` and `npm ci` once online:
+
+```bash
+docker run --rm -d --pull never --name ausan-demo-db -e POSTGRES_DB=poultry -e POSTGRES_USER=poultry   -e POSTGRES_PASSWORD=poultry -p 127.0.0.1:55432:5432 postgres:17
+export APP_SECURITY_JWT_SECRET="$(openssl rand -base64 48)" SPRING_PROFILES_ACTIVE=demo
+./mvnw -o spring-boot:run "-Dspring-boot.run.arguments=--spring.docker.compose.enabled=false   --spring.datasource.url=jdbc:postgresql://127.0.0.1:55432/poultry --spring.datasource.username=poultry --spring.datasource.password=poultry"
+# second terminal
+cd frontend && npm run dev            # http://localhost:5173
+```
+
+Tests can run offline too once `postgres:17` and `testcontainers/ryuk` are pulled (any earlier `./mvnw verify` pulls both): `./mvnw -o verify`.
+
+### Frontend (development)
+
+Needs Node.js 22 or later. With the backend running on :8080, Vite proxies `/api` so the browser sees one origin.
+
+How the pieces connect:
+
+```text
+browser ──> Vite dev server :5173 ──(serves the React app)
+   │
+   └─ fetch("/api/...") ──> same Vite server ──proxy──> Spring Boot :8080 (API_URL) ──JDBC──> PostgreSQL
+```
+
+The React app only ever calls relative `/api/...` URLs, so it never needs to know where the backend is and no CORS is involved. Vite forwards those calls to `API_URL` (default `http://localhost:8080`; set `API_URL=http://localhost:8081` to point elsewhere). Each call carries the sign-in token as `Authorization: Bearer …` (kept in the tab's `sessionStorage`); the backend checks it against the database on every request. In the Docker image it is the same single origin without Vite: the built frontend is served by the Spring Boot app itself, at `/`, next to `/api` ([decision 10](docs/architecture/decisions.md)).
+
+```powershell
+cd frontend
+npm ci
+npm run dev        # http://localhost:5173
+npm test           # Vitest + Testing Library + axe, API mocked with MSW
+npm run lint; npm run typecheck; npm run build
+npm run api:types  # regenerate src/api/schema.d.ts after docs/api/openapi.json changes
+```
+
+Design rules: [docs/design/](docs/design/ui-design.md).
+
+## Demo Accounts
+
+These **public demo accounts** exist only when the server runs with the `demo` profile, and they use synthetic data. Their passwords are published on purpose: never reuse them, and never run demo mode against a database you want to keep. Normal and production runs have no seeded accounts; the first owner comes from the bootstrap variables (see [Configuration](#configuration--secrets-management)).
+
+| Role | Username | Password | Can do | Seed method |
+| --- | --- | --- | --- | --- |
+| `OWNER` | `owner` | `demo-owner-pass` | Everything, including cost, profit, users and **Reset data to default** | [Docker](#run-with-docker-offline) or [Run with demo data](#run-with-demo-data): seeded on first start |
+| `ASSISTANT` | `assistant` | `demo-assistant-pass` | Record purchases, deliveries and expenses; no cost, profit or owner actions | Same run, seeded together with the owner |
+
+The sign-in page lists both accounts with a **Use owner** / **Use assistant** button that fills the form (frame 1 of the GIF above).
+
+### What the demo data contains
+
+Every record is created through the normal services, so stock, weighted average cost and both ledgers are consistent:
+
+- Purchases at Branch 1 and Branch 2 (chickens, cages, nipples, feeders, feed), plus a water-jug purchase by the assistant.
+- Five deliveries covering every state: two done, one on the road, one cancelled with the full payment still held, and one returned with a partial refund (₱130,000.00 still held in total).
+- Two expenses (weekly wages, truck fuel) and a water-jug reorder level above its balance, so the low-stock alert shows.
+
+### Reset data to default
+
+Signed in as the demo owner, open **Settings > Demo data > Reset data to default** and type `RESET` to confirm. The server drops and rebuilds the whole schema with Flyway, seeds the defaults again and signs everyone out (`POST /api/demo/reset`). Assistants cannot reset. Outside demo mode the section is hidden and the endpoint answers 404, and the app refuses to start with `demo` and `prod` together. Details: [operations](docs/operations.md#7a-demo-mode-never-on-a-production-database), [decision 9](docs/architecture/decisions.md).
 
 ## Configuration & Secrets Management
 
@@ -208,7 +327,7 @@ Idempotency-Key: 6f1c1d3e-5b0a-4a52-9d2b-0c3a6a1c9a10
 flowchart LR
     host["Host port APP_PORT (default 8080)"]
     subgraph network["Private Compose network"]
-        app["app<br/>Spring Boot"]
+        app["app<br/>Spring Boot: UI at /, API at /api"]
         db[("postgres<br/>PostgreSQL 17<br/>no published host port")]
         app -->|JDBC| db
     end
@@ -217,7 +336,7 @@ flowchart LR
     db -->|persists data| volume
 ```
 
-Production runs two containers, `app` and `postgres`, on one private Compose network. There is no reverse proxy in this repository; the app publishes plain HTTP, so terminate TLS in front of it ([security](docs/security.md#4-controls)).
+Production runs two containers, `app` and `postgres`, on one private Compose network. The `app` image is the whole application: Spring Boot serves the built React UI at `/` and the API at `/api` from one origin, so there is no separate frontend container and no CORS. There is no reverse proxy in this repository; the app publishes plain HTTP, so terminate TLS in front of it ([security](docs/security.md#4-controls)).
 
 ### File inventory
 
@@ -226,19 +345,25 @@ Production runs two containers, `app` and `postgres`, on one private Compose net
 | `Dockerfile` | Multi-stage build of the application image |
 | `compose.yaml` | Development: PostgreSQL only (the app runs from your IDE or `mvnw`) |
 | `compose.prod.yaml` | Production: app + PostgreSQL, settings from `.env` |
+| `compose.demo.yaml` | Demo: the app image in demo mode + an in-memory PostgreSQL; no `.env`, works offline once built |
 | `.env.example` | Template for production settings |
 | `.dockerignore` | Keeps the build context small |
 | `scripts/backup.sh`, `scripts/restore.sh` | Backup and restore (bash; on Windows use Git Bash or WSL) |
 
 ### The application image (Dockerfile)
 
-- **Build stage** (`eclipse-temurin:25-jdk`): copies `mvnw` and `pom.xml` first so the dependency layer is cached, builds the jar with tests skipped (CI runs them), and extracts a **layered jar**.
+- **UI stage** (`node:24-alpine`): `npm ci` from the lockfile and `npm run build` (type check + Vite build) produce `frontend/dist`.
+- **Build stage** (`eclipse-temurin:25-jdk`): copies the UI build into `src/main/resources/static`, so the jar serves it; copies `mvnw` and `pom.xml` first so the dependency layer is cached, builds the jar with tests skipped (CI runs them), and extracts a **layered jar**.
 - **Runtime stage** (`eclipse-temurin:25-jre-alpine`): runs as a non-root `app` user, copies layers from least to most frequently changed, sets `SPRING_PROFILES_ACTIVE=prod`.
 - `HEALTHCHECK` calls `/actuator/health`; `exec java` makes the JVM PID 1 so it receives SIGTERM and shuts down gracefully.
 
 ### Local stack (compose.yaml)
 
 `compose.yaml` runs only `postgres:17` (database, user and password `poultry`, port `5432`, volume `pgdata`). Spring Boot's docker-compose support starts it with the app. Do not reuse these credentials anywhere real.
+
+### Demo stack (compose.demo.yaml)
+
+Everything in Docker, nothing else installed but Docker: the app image runs with the `demo` profile next to a PostgreSQL that keeps its data in memory (`tmpfs`), so every start is a freshly seeded demo and `down` leaves nothing behind. A random signing key is generated inside the container at each start, so the file holds no secret, and the app port is bound to `127.0.0.1` because the demo passwords are public. See [Run with Docker](#run-with-docker-offline).
 
 ### Production stack (compose.prod.yaml)
 
@@ -378,7 +503,8 @@ Code documentation standard:
 | Image publish to GHCR on `main` (`publish-image`) | built, first run pending |
 | Pull-based deploy with backup and rollback (`scripts/deploy.ps1`) | built, not yet run end to end |
 | API contract (OpenAPI, stable error codes, frontend docs) | built |
-| Frontend (React + Vite + TypeScript) | **not started** |
+| Frontend foundation: sign-in, password change, app shell, API client, CI job | built, tested (screens follow in phases 2-6 of [the UI plan](docs/design/ui-implementation-plan.md)) |
+| One application image serving UI and API; Docker demo stack (`compose.demo.yaml`) | built, tested |
 
 ## License
 

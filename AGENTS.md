@@ -9,7 +9,8 @@ detailed docs instead of repeating them. If this file and a linked doc disagree,
 water jugs, feeders and feed from suppliers and resells them in fixed packages through deliveries. "Farm" is only the
 name; nothing is raised. Currency is PHP, dates are Manila business dates. Two roles: **OWNER** (everything, including
 cost and profit) and **ASSISTANT** (records purchases and deliveries; cannot see cost or profit, cancel, return, refund
-or edit the catalog or users). The React frontend is not built yet. Details: [docs/product.md](docs/product.md).
+or edit the catalog or users). The React frontend lives in `frontend/` (foundation built; screens follow the phases in
+[docs/design/ui-implementation-plan.md](docs/design/ui-implementation-plan.md)). Details: [docs/product.md](docs/product.md).
 
 ## Stack
 
@@ -26,7 +27,12 @@ Tests: JUnit 5, Mockito, AssertJ, Testcontainers, ArchUnit, JaCoCo. The shell is
 ./mvnw -Dtest=DeliveryServiceUnitTests test     # one class
 ./mvnw javadoc:javadoc                          # Javadoc lint (-Xdoclint:all,-missing)
 docker compose up -d                            # local PostgreSQL (compose.yaml)
+npm --prefix frontend test                      # UI tests (also: run lint, typecheck, build, api:check)
 ```
+
+UI rules: tokens and screens in [docs/design/ui-design.md](docs/design/ui-design.md), components and states in
+[docs/design/ui-components.md](docs/design/ui-components.md). Drive the UI by `capabilities`, never role names; format
+server money, never compute it; Manila dates via `src/lib/dates.ts`; time only through `src/lib/clock.ts`.
 
 Run `./mvnw verify` before every push. Setup and configuration: [README](README.md).
 
@@ -45,6 +51,12 @@ finance), `report` (read-only), `audit`, `shared`. One database, one deployable 
   the transaction. A request is **one transaction**: every `*Api` call joins it, so a delivery, its stock movements
   and its ledger rows commit or roll back together. Reads are `readOnly`.
 - Who is acting (`Actor`: user id and role) is passed explicitly into service calls.
+
+The Docker image is the whole application: a Node stage builds `frontend/`, and Spring Boot serves it at `/` next to
+`/api` ([decision 10](docs/architecture/decisions.md)); `shared.web.UiPaths` decides which paths are UI.
+
+Demo mode (`demo` profile) seeds documented accounts and sample data through each module's `DemoSeedStep` and lets the
+owner reset by rebuilding the schema; it refuses to run with `prod` ([decision 9](docs/architecture/decisions.md)).
 
 Read the relevant entry in [decisions.md](docs/architecture/decisions.md) before changing what it covers; to change a
 decision, replace its entry and say why. Deeper detail: [overview](docs/architecture/overview.md),

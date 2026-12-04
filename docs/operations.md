@@ -169,6 +169,19 @@ Workable for a small shop, with caveats:
 - The data volume lives inside Docker Desktop's VM disk. Do not rely on it alone: schedule the backup task and copy dumps to another drive or cloud storage.
 - Keep the host patched and do not forward port 8080 on the router; use a TLS tunnel or reverse proxy instead.
 
+## 7a. Demo mode (never on a production database)
+
+For demos, training and UI work, `docker compose -f compose.demo.yaml up` runs the whole application image in demo mode next to an in-memory PostgreSQL (build it once online with `docker compose -f compose.demo.yaml build`; it then runs offline). Without Docker for the app, `./scripts/run-demo.ps1` starts a throw-away database, the backend in demo mode and the frontend; after `./scripts/run-demo.ps1 -Prepare` once online it runs fully offline (README, *Run offline*). By hand, start the app with the `demo` profile against an **empty, throw-away** database:
+
+```powershell
+$env:SPRING_PROFILES_ACTIVE = "demo"
+./mvnw spring-boot:run
+```
+
+On first start it creates `owner` / `demo-owner-pass` and `assistant` / `demo-assistant-pass` (no bootstrap variables needed), stock at both branches, deliveries in every state, a refund, money still held and a low-stock product. The sign-in page lists the two accounts. The owner can restore this state at any time with **Settings > Demo data > Reset data to default**, which drops and rebuilds the whole schema and signs everyone out.
+
+The app refuses to start with `demo` and `prod` together. Do not point demo mode at a database you want to keep, including the dev `compose.yaml` volume if it holds data: a reset deletes everything in it. To start the dev volume over instead, run `docker compose down -v`.
+
 ## 8. Troubleshooting
 
 | Symptom | Check |

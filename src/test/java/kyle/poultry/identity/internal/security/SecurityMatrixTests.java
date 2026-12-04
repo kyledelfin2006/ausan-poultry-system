@@ -79,6 +79,10 @@ class SecurityMatrixTests {
             new Row("GET", "/api/users", Access.OWNER_ONLY, "/api/users", null),
             new Row("PATCH", "/api/users/{id}", Access.OWNER_ONLY, "/api/users/999999", "{}"),
             new Row("POST", "/api/users/{id}/password", Access.OWNER_ONLY, "/api/users/999999/password", "{\"newPassword\":\"a-long-enough-password\"}"),
+            // demo mode: status is public (the sign-in page reads it); reset is owner-only and answers 404 here because
+            // these tests do not run the demo profile, so the owner call below never wipes anything.
+            new Row("GET", "/api/demo", Access.PUBLIC, "/api/demo", null),
+            new Row("POST", "/api/demo/reset", Access.OWNER_ONLY, "/api/demo/reset", null),
             // audit
             new Row("GET", "/api/audit", Access.OWNER_ONLY, "/api/audit", null),
             // catalog

@@ -1,0 +1,78 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ausan UI draft preview</title>
+<!-- Preview only: the app self-hosts its fonts. -->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@600;700&family=Inter:wght@400;600;700&display=swap">
+<style>
+  :root{--brand:#9B010B;--bright:#E60012;--accent:#FBBC05;--bg:#FAF7F5;--surface:#fff;--text:#2B1B1B;--muted:#6B5757;--border:#E8DEDB;
+    --font-body:"Inter",Roboto,"Open Sans",system-ui,sans-serif;
+    --font-head:"IBM Plex Sans","Inter",Roboto,"Open Sans",system-ui,sans-serif}
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--text);font:16px/1.45 var(--font-body);display:grid;grid-template-columns:220px 1fr;min-height:100vh}
+  h1,h2,.num{font-family:var(--font-head);margin:0}
+  aside{background:var(--brand);color:#fff;padding:16px;display:flex;flex-direction:column;gap:4px}
+  aside img{width:150px;align-self:center;margin-bottom:12px}
+  aside span{padding:10px 12px;border-radius:8px;border-left:4px solid transparent}
+  aside .on{background:#7A0008;border-left-color:var(--accent);font-weight:700}
+  main{padding:24px;min-width:0}
+  header{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
+  button{min-height:44px;padding:0 18px;border:0;border-radius:8px;background:var(--brand);color:#fff;font:700 16px var(--font-body)}
+  .grid{display:grid;gap:16px;margin-top:16px;grid-template-columns:repeat(auto-fit,minmax(180px,1fr))}
+  .card{background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:16px;box-shadow:0 1px 3px #0000000d}
+  .card small{color:var(--muted)}
+  .num{font-size:30px;font-variant-numeric:tabular-nums;color:var(--brand)}
+  .wide{margin-top:16px;overflow-x:auto}
+  table{width:100%;border-collapse:collapse;font-size:14px;font-variant-numeric:tabular-nums}
+  th,td{text-align:left;padding:10px 8px;border-bottom:1px solid var(--border);white-space:nowrap}
+  th{color:var(--muted)}
+  .b{display:inline-block;padding:2px 10px;border-radius:99px;font-weight:700;font-size:13px}
+  .active{color:#1D5A99;background:#E8F1FB}.done{color:#1B6E3C;background:#E7F4EC}.low{color:#7A4F00;background:#FFF3D1}
+  .cancel{color:#52484A;background:#EFEBEA}.ret{color:#6D3A9C;background:#F1E9F8}
+  .sw{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}.sw i{font-style:normal;font-size:13px;padding:14px 12px;border-radius:8px;border:1px solid var(--border)}
+  @media(max-width:700px){body{grid-template-columns:1fr}aside{flex-direction:row;overflow-x:auto;align-items:center}aside img{width:56px;margin:0}aside span{white-space:nowrap}}
+</style>
+</head>
+<body>
+<aside>
+  <img src="../../assets/ausan-poultry-system-logo.png" alt="Ausan Poultry System">
+  <span class="on">Dashboard</span><span>Deliveries</span><span>Stock</span><span>Finance</span><span>Reports</span><span>Catalog</span><span>Admin</span>
+</aside>
+<main>
+  <header>
+    <div><h1>Dashboard</h1><small>Owner view &middot; sample data, not real</small></div>
+    <button type="button">+ New delivery</button>
+  </header>
+  <section class="grid">
+    <div class="card"><small>Net sales today</small><div class="num">₱230,000.00</div></div>
+    <div class="card"><small>Collected today</small><div class="num">₱230,000.00</div></div>
+    <div class="card"><small>Deliveries on the road</small><div class="num">2</div></div>
+    <div class="card"><small>Low stock products</small><div class="num">1</div><span class="b low">&#9888; Check stock</span></div>
+  </section>
+  <section class="card wide">
+    <h2>Recent deliveries</h2>
+    <table>
+      <tr><th>Code</th><th>Customer</th><th>Total</th><th>Status</th></tr>
+      <tr><td>DLV-2026-0004</td><td>Sample customer A</td><td>₱160,000.00</td><td><span class="b active">&#128666; Active</span></td></tr>
+      <tr><td>DLV-2026-0003</td><td>Sample customer B</td><td>₱70,000.00</td><td><span class="b done">&#10003; Done</span></td></tr>
+      <tr><td>DLV-2026-0002</td><td>Sample customer C</td><td>₱70,000.00</td><td><span class="b cancel">&#10005; Cancelled</span></td></tr>
+      <tr><td>DLV-2026-0001</td><td>Sample customer D</td><td>₱160,000.00</td><td><span class="b ret">&#8617; Returned</span></td></tr>
+    </table>
+  </section>
+  <section class="card wide">
+    <h2>Palette</h2>
+    <div class="sw">
+      <i style="background:#9B010B;color:#fff">brand #9B010B</i>
+      <i style="background:#E60012;color:#fff">bright #E60012</i>
+      <i style="background:#FBBC05">accent #FBBC05</i>
+      <i style="background:#FAF7F5">bg #FAF7F5</i>
+      <i style="background:#2B1B1B;color:#fff">text #2B1B1B</i>
+    </div>
+  </section>
+</main>
+</body>
+</html>

@@ -1,5 +1,15 @@
 # syntax=docker/dockerfile:1
 
+# ---- UI stage --------------------------------------------------------------
+# Builds the React app; its static files are copied into the jar below, so one image serves UI and API from one origin.
+FROM node:24-alpine AS ui
+WORKDIR /ui
+# Lockfile first so the package layer is cached until dependencies change.
+COPY frontend/package.json frontend/package-lock.json ./
+RUN --mount=type=cache,target=/root/.npm npm ci --no-audit --no-fund
+COPY frontend/ ./
+RUN npm run build
+
 # ---- build stage -----------------------------------------------------------
 FROM eclipse-temurin:25-jdk AS build
 WORKDIR /workspace
@@ -12,6 +22,8 @@ RUN sed -i 's/\r$//' mvnw && chmod +x mvnw
 RUN --mount=type=cache,target=/root/.m2 ./mvnw -B -q dependency:go-offline || true
 
 COPY src src
+# Spring Boot serves classpath:/static; the UI lands there inside the jar.
+COPY --from=ui /ui/dist src/main/resources/static
 RUN --mount=type=cache,target=/root/.m2 ./mvnw -B -DskipTests package \
  && java -Djarmode=tools -jar target/*.jar extract --layers --destination /workspace/layers
 

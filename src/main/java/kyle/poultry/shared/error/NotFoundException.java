@@ -14,4 +14,11 @@ public class NotFoundException extends RuntimeException {
      * @param id   the id that could not be found
      */
     public NotFoundException(String what, long id) { super(what + " " + id + " not found"); }
+
+    /**
+     * Creates the exception for something that is not identified by an id, such as a feature that is switched off.
+     *
+     * @param message the full message, safe to show to the user
+     */
+    public NotFoundException(String message) { super(message); }
 }

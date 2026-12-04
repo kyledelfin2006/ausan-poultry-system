@@ -1,0 +1,5 @@
+# Check out frontend files with LF on every OS, so generated files (src/api/schema.d.ts) compare equal to a fresh
+# openapi-typescript run in `npm run api:check`, and Windows and CI see the same bytes.
+* text=auto eol=lf
+*.png binary
+*.webp binary
