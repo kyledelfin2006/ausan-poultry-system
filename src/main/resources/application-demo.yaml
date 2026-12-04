@@ -1,0 +1,5 @@
+# Activated with SPRING_PROFILES_ACTIVE=demo. Seeds demo accounts and sample data into an empty database and lets the
+# owner reset everything to that state (POST /api/demo/reset). Never combine with prod: the app refuses to start.
+spring:
+  # Reset drops and rebuilds the schema with Flyway; clean stays disabled in every other profile.
+  flyway.clean-disabled: false
