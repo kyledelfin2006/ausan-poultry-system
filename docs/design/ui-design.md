@@ -100,7 +100,7 @@ Light mode ships first; tokens make dark mode a later switch.
 - **Phone:** bottom bar *Home, Deliveries, (+), Stock, More*; (+) offers delivery, purchase, expense. Tables become cards.
 - **Branch filter** sits on pages whose endpoint supports it (deliveries, stock). Finance and reports have no branch parameter, so no filter is shown there.
 
-Routes: `/login`, `/change-password`, `/`, `/deliveries`, `/deliveries/new`, `/deliveries/:id`, `/stock`, `/stock/record`, `/stock/history`, `/finance`, `/reports`, `/catalog`, `/users`, `/audit`.
+Routes: `/login`, `/change-password`, `/`, `/deliveries`, `/deliveries/new`, `/deliveries/:id`, `/stock`, `/stock/record`, `/stock/history`, `/finance`, `/finance/expense`, `/reports`, `/catalog`, `/users`, `/audit`, `/account`.
 
 ## 7. Key screens
 

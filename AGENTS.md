@@ -9,7 +9,8 @@ detailed docs instead of repeating them. If this file and a linked doc disagree,
 water jugs, feeders and feed from suppliers and resells them in fixed packages through deliveries. "Farm" is only the
 name; nothing is raised. Currency is PHP, dates are Manila business dates. Two roles: **OWNER** (everything, including
 cost and profit) and **ASSISTANT** (records purchases and deliveries; cannot see cost or profit, cancel, return, refund
-or edit the catalog or users). The React frontend is not built yet. Details: [docs/product.md](docs/product.md).
+or edit the catalog or users). The React frontend lives in `frontend/` (foundation built; screens follow the phases in
+[docs/design/ui-implementation-plan.md](docs/design/ui-implementation-plan.md)). Details: [docs/product.md](docs/product.md).
 
 ## Stack
 
@@ -26,7 +27,12 @@ Tests: JUnit 5, Mockito, AssertJ, Testcontainers, ArchUnit, JaCoCo. The shell is
 ./mvnw -Dtest=DeliveryServiceUnitTests test     # one class
 ./mvnw javadoc:javadoc                          # Javadoc lint (-Xdoclint:all,-missing)
 docker compose up -d                            # local PostgreSQL (compose.yaml)
+npm --prefix frontend test                      # UI tests (also: run lint, typecheck, build, api:check)
 ```
+
+UI rules: tokens and screens in [docs/design/ui-design.md](docs/design/ui-design.md), components and states in
+[docs/design/ui-components.md](docs/design/ui-components.md). Drive the UI by `capabilities`, never role names; format
+server money, never compute it; Manila dates via `src/lib/dates.ts`; time only through `src/lib/clock.ts`.
 
 Run `./mvnw verify` before every push. Setup and configuration: [README](README.md).
 

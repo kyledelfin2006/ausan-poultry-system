@@ -10,7 +10,9 @@ Start here when continuing this work in a new chat. It says where things stand a
 | [ui-design.md](ui-design.md) | Draft written: goals, logo use, colour tokens, type, navigation by role, screens, API gaps, open questions |
 | [ui-preview.html](ui-preview.html) | Sample dashboard with made-up data. Desktop rendering seen; logo was broken in the app's snapshot preview (relative path not confirmed in a real browser). Phone and dark mode untested |
 | User approval | Product decisions 1, 2, 4, 5 and 6 confirmed (section 2). The look itself is not yet approved |
-| Frontend code | None |
+| Frontend code | Phase 1 built in `frontend/` on branch `feat/ui-foundation` (committed 2026-12-04, not pushed): scaffold, tokens, self-hosted fonts, API client, sign-in with 429 countdown, forced password change, account page, capability guards, sidebar / bottom bar shell, banners, CI job, 26 tests. Other routes show a "Not built yet" page naming their phase |
+| Phase 0 assets | Done except approval: hen-head mark redrawn as SVG (`frontend/public/brand/mark.svg`, one-colour `mark-mono.svg`), badge WebP 256/512, icons 32/180/192/512 (`npm run brand:icons`). Inter and IBM Plex Sans load their `₱` face. Component and state spec: [ui-components.md](ui-components.md) |
+| Not yet verified | Sign-in against a real backend (Docker was not running); a real phone |
 | Git | `docs/design/` is committed on `docs/ui-design-draft`, branched from `origin/main`; not pushed, no PR. Branch from `main` for UI work, after this one is merged |
 
 Read before building: [AGENTS.md](../../AGENTS.md), [ui-design.md](ui-design.md), [integration guide](../api/integration-guide.md), [rules](../api/rules.md), [errors](../api/errors.md), `docs/api/openapi.json`.

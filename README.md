@@ -34,7 +34,7 @@ Before the system, stock, deliveries and money lived in paper logs, notepads and
 | Tests | JUnit 5, Testcontainers (real PostgreSQL), ArchUnit, JaCoCo, Spring REST Docs |
 | Packaging | Docker (multi-stage, layered jar), Docker Compose |
 | CI | GitHub Actions, Dependabot |
-| Frontend | React + Vite + TypeScript, **not started** |
+| Frontend | React 19, Vite, TypeScript, Tailwind CSS, TanStack Query, in `frontend/`: **foundation built** (sign-in, app shell) |
 
 ## Table of Contents
 
@@ -144,6 +144,21 @@ $env:APP_BOOTSTRAP_OWNER_PASSWORD = "dev-owner-password"
 bash: `export` the same three variables, then `./mvnw spring-boot:run`.
 
 The API is then on <http://localhost:8080>. Log in and call it as shown in the [integration guide](docs/api/integration-guide.md).
+
+### Frontend (development)
+
+Needs Node.js 22 or later. With the backend running on :8080, Vite proxies `/api` so the browser sees one origin:
+
+```powershell
+cd frontend
+npm ci
+npm run dev        # http://localhost:5173
+npm test           # Vitest + Testing Library + axe, API mocked with MSW
+npm run lint; npm run typecheck; npm run build
+npm run api:types  # regenerate src/api/schema.d.ts after docs/api/openapi.json changes
+```
+
+Design rules: [docs/design/](docs/design/ui-design.md).
 
 ## Configuration & Secrets Management
 
@@ -378,7 +393,7 @@ Code documentation standard:
 | Image publish to GHCR on `main` (`publish-image`) | built, first run pending |
 | Pull-based deploy with backup and rollback (`scripts/deploy.ps1`) | built, not yet run end to end |
 | API contract (OpenAPI, stable error codes, frontend docs) | built |
-| Frontend (React + Vite + TypeScript) | **not started** |
+| Frontend foundation: sign-in, password change, app shell, API client, CI job | built, tested (screens follow in phases 2-6 of [the UI plan](docs/design/ui-implementation-plan.md)) |
 
 ## License
 
