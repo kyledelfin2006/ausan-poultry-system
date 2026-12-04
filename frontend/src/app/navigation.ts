@@ -1,0 +1,47 @@
+/**
+ * Navigation by capability (ui-design.md §6). An item without `capability` is for every signed-in user; with one,
+ * it is absent (not disabled) for users who lack it.
+ */
+import { ChartColumn, CircleUser, LayoutDashboard, Package, Receipt, ScrollText, ShoppingCart, Tags, Truck, Users, Wallet, type LucideIcon } from 'lucide-react';
+import type { Capability } from '@/api/types';
+
+export interface NavItem {
+  to: string;
+  label: string;
+  icon: LucideIcon;
+  capability?: Capability;
+}
+
+/** Sidebar order. Users and Audit are the Admin group. */
+export const mainNav: NavItem[] = [
+  { to: '/', label: 'Dashboard', icon: LayoutDashboard },
+  { to: '/deliveries', label: 'Deliveries', icon: Truck },
+  { to: '/stock', label: 'Stock', icon: Package },
+  { to: '/finance', label: 'Finance', icon: Wallet },
+  { to: '/reports', label: 'Reports', icon: ChartColumn },
+  { to: '/catalog', label: 'Catalog', icon: Tags },
+];
+
+export const adminNav: NavItem[] = [
+  { to: '/users', label: 'Users', icon: Users, capability: 'MANAGE_USERS' },
+  { to: '/audit', label: 'Audit trail', icon: ScrollText, capability: 'VIEW_AUDIT_LOG' },
+];
+
+export const accountNav: NavItem = { to: '/account', label: 'Account', icon: CircleUser };
+
+/** The (+) quick actions: the daily jobs, reachable from anywhere (ui-design.md §1). */
+export const quickActions: NavItem[] = [
+  { to: '/deliveries/new', label: 'Create delivery', icon: Truck },
+  { to: '/stock/record', label: 'Record purchase', icon: ShoppingCart },
+  { to: '/finance/expense', label: 'Record expense', icon: Receipt },
+];
+
+/** Phone bottom bar destinations either side of (+); the rest are under More. */
+export const bottomNavLeft = mainNav.slice(0, 2);
+export const bottomNavRight = mainNav.slice(2, 3);
+export const moreNav = [...mainNav.slice(3), ...adminNav, accountNav];
+
+/** Filters items by the user's capabilities. */
+export function visible(items: NavItem[], can: (c: Capability) => boolean): NavItem[] {
+  return items.filter((item) => !item.capability || can(item.capability));
+}
