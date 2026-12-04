@@ -60,6 +60,8 @@ export function resetStockStore() {
     { id: 3, productId: 2, branchId: 1, type: 'DELIVERY_OUT', quantityDelta: -48, occurredOn: '2026-11-28', createdAt: '2026-11-28T01:00:00Z', createdBy: 1, sourceType: 'DELIVERY', sourceId: 41 },
     { id: 2, productId: 2, branchId: 1, type: 'USAGE', quantityDelta: -2, reason: 'Two birds died in transit', occurredOn: '2026-11-25', createdAt: '2026-11-25T01:00:00Z', createdBy: 2 },
     { id: 1, productId: 2, branchId: 1, type: 'PURCHASE', quantityDelta: 350, unitCost: 180, occurredOn: '2026-11-20', createdAt: '2026-11-20T01:00:00Z', createdBy: 1 },
+    // Recorded by the assistant: the API returns its unit cost even to the assistant.
+    { id: 0, productId: 2, branchId: 1, type: 'PURCHASE', quantityDelta: 30, unitCost: 175, occurredOn: '2026-11-18', createdAt: '2026-11-18T01:00:00Z', createdBy: 2 },
   ];
   nextId = 100;
   viewerIsOwner = true;

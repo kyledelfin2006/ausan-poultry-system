@@ -128,7 +128,8 @@ export function RecordMovementPage() {
   // The sign comes from the type (or the chosen direction for adjustments), never from the typed number.
   const sign = info?.direction === 'remove' || (info?.direction === 'either' && direction === 'remove') ? -1 : 1;
   const typed = /^\d+$/.test(quantity.trim()) ? Number(quantity) : undefined;
-  const now = productId && branchId ? (balances.data?.find((b) => String(b.productId) === productId)?.quantity ?? 0) : undefined;
+  // Zero only when a loaded balance list has no row for the product; while loading or after a failure it is unknown.
+  const now = productId && branchId && balances.isSuccess ? (balances.data.find((b) => String(b.productId) === productId)?.quantity ?? 0) : undefined;
   const after = now !== undefined && typed !== undefined ? now + sign * typed : undefined;
 
   const onSubmit = handleSubmit(async (v) => {
@@ -188,7 +189,7 @@ export function RecordMovementPage() {
         <Alert tone="info" title="Saved.">
           {movementTypes[m.type ?? 'PURCHASE'].label}: {formatDelta(m.quantityDelta ?? 0)} {saved.unit} of {saved.productName} at {saved.branch}, dated{' '}
           {formatDay(m.occurredOn ?? today)}
-          {m.unitCost != null ? ` at ${formatUnitCost(m.unitCost)} each` : ''}.
+          {m.unitCost != null && can('VIEW_COST_AND_PROFIT') ? ` at ${formatUnitCost(m.unitCost)} each` : ''}.
         </Alert>
         <div className="flex flex-wrap gap-3">
           <Button onClick={recordAnother}>Record another</Button>
@@ -285,8 +286,19 @@ export function RecordMovementPage() {
               />
             </div>
 
-            {now !== undefined ? (
-              <BalancePreview branch={branchName(branches.data, Number(branchId))} unit={unit} now={now} after={after} />
+            {productId && branchId ? (
+              now !== undefined ? (
+                <BalancePreview branch={branchName(branches.data, Number(branchId))} unit={unit} now={now} after={after} />
+              ) : balances.isError ? (
+                <Alert tone="warning">
+                  The current balance at {branchName(branches.data, Number(branchId))} could not be loaded. You can still save; the server checks the
+                  stock.
+                </Alert>
+              ) : (
+                <p className="rounded-[var(--radius-control)] bg-bg px-4 py-3 text-muted" aria-live="polite">
+                  Checking the balance at {branchName(branches.data, Number(branchId))}…
+                </p>
+              )
             ) : null}
 
             {info.needsCost ? (

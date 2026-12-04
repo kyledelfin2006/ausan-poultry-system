@@ -1,5 +1,5 @@
 /** Stock reads and the one write. Recording a movement refreshes every stock view, since balances derive from it. */
-import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { api, call } from '@/api/client';
 import type { Balance, Movement, MovementPage, ProductStock, RecordMovement } from '@/api/types';
 
@@ -29,7 +29,11 @@ export function useBalances(branchId: number | undefined) {
 
 export const HISTORY_PAGE_SIZE = 20;
 
-/** One page of a product's movements at a branch, newest first; the previous page stays shown while the next loads. */
+/**
+ * One page of a product's movements at a branch, newest first. While the next page of the same product and branch
+ * loads, the current page stays on screen; after switching product or branch nothing old is shown, so rows can never
+ * appear under the wrong heading.
+ */
 export function useMovements(productId: number | undefined, branchId: number | undefined, page: number) {
   return useQuery({
     queryKey: stockKeys.movements(productId ?? 0, branchId ?? 0, page),
@@ -38,7 +42,10 @@ export function useMovements(productId: number | undefined, branchId: number | u
         api.GET('/api/stock/movements', { params: { query: { productId: productId!, branchId: branchId!, page, size: HISTORY_PAGE_SIZE } } }),
       ),
     enabled: productId !== undefined && branchId !== undefined,
-    placeholderData: keepPreviousData,
+    placeholderData: (previous, previousQuery) => {
+      const [, , oldProduct, oldBranch] = previousQuery?.queryKey ?? [];
+      return oldProduct === productId && oldBranch === branchId ? previous : undefined;
+    },
   });
 }
 

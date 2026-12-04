@@ -130,8 +130,15 @@ export function StockOverviewPage() {
 
         {summary.isPending || branches.isPending ? (
           <Skeleton label="Loading stock" />
-        ) : summary.isError ? (
-          <ErrorState error={summary.error} onRetry={() => void summary.refetch()} />
+        ) : summary.isError || branches.isError ? (
+          // Without the branches the per-branch columns would silently vanish; say so and offer a retry instead.
+          <ErrorState
+            error={summary.error ?? branches.error}
+            onRetry={() => {
+              if (summary.isError) void summary.refetch();
+              if (branches.isError) void branches.refetch();
+            }}
+          />
         ) : summary.data.length === 0 ? (
           lowOnly ? (
             <EmptyState

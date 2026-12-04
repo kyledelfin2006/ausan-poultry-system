@@ -51,6 +51,21 @@ describe('stock overview', () => {
     expect(within(table('Products low on stock')).getAllByRole('row')).toHaveLength(2);
   });
 
+  it('reports a failed branch list instead of dropping the branch columns, and retries', async () => {
+    let failures = 1;
+    server.use(
+      http.get('*/api/branches', () =>
+        failures-- > 0 ? HttpResponse.json({ code: 'INTERNAL_ERROR', status: 500, title: 'Error', detail: 'x' }, { status: 500 }) : HttpResponse.json([{ id: 1, name: 'Branch 1', active: true }, { id: 2, name: 'Branch 2', active: true }]),
+      ),
+    );
+    renderApp('/stock', { signedIn: true });
+    const user = userEvent.setup();
+    // The query client retries a 5xx once; let the second attempt fail too, then retry by hand.
+    failures = 2;
+    await user.click(await screen.findByRole('button', { name: 'Try again' }, { timeout: 5000 }));
+    expect(await screen.findByRole('columnheader', { name: 'Branch 2' })).toBeInTheDocument();
+  });
+
   it('never shows a cost to an assistant', async () => {
     await asAssistant();
     renderApp('/stock', { signedIn: true });
@@ -117,6 +132,33 @@ describe('record movement', () => {
     expect(alert).toHaveTextContent('Insufficient stock: 4 available');
   });
 
+  it('shows the balance as unknown while it loads or if it fails, never as zero', async () => {
+    let release!: () => void;
+    const gate = new Promise<void>((resolve) => (release = resolve));
+    let fail = false;
+    server.use(
+      http.get('*/api/stock/balances', async () => {
+        if (fail) return HttpResponse.json({ code: 'INTERNAL_ERROR', status: 500, title: 'Error', detail: 'x' }, { status: 500 });
+        await gate;
+        return HttpResponse.json([{ productId: 6, branchId: 1, quantity: 4 }]);
+      }),
+    );
+    renderApp('/stock/record?type=USAGE', { signedIn: true });
+    const user = userEvent.setup();
+    await user.selectOptions(await screen.findByLabelText('Product'), 'Water jug (pc)');
+    await user.selectOptions(screen.getByLabelText('Branch'), 'Branch 1');
+    await user.type(screen.getByLabelText('Quantity (pc)'), '2');
+    expect(await screen.findByText('Checking the balance at Branch 1…')).toBeInTheDocument();
+    expect(screen.queryByText(/0 pc now/)).not.toBeInTheDocument();
+    release();
+    expect(await screen.findByText(/pc now/)).toHaveTextContent('At Branch 1: 4 pc now → 2 after saving.');
+
+    fail = true;
+    await user.selectOptions(screen.getByLabelText('Branch'), 'Branch 2');
+    expect(await screen.findByText(/could not be loaded/, undefined, { timeout: 5000 })).toBeInTheDocument();
+    expect(screen.queryByText(/pc now/)).not.toBeInTheDocument();
+  });
+
   it('puts server field errors next to their fields', async () => {
     server.use(
       http.post('*/api/stock/movements', () =>
@@ -169,17 +211,35 @@ describe('stock history', () => {
     renderApp('/stock/history?productId=2&branchId=1', { signedIn: true });
     const history = await screen.findByRole('table', { name: 'Movements of Chicken at Branch 1' });
     const rows = within(history).getAllByRole('row').slice(1);
-    expect(rows.map((r) => within(r).getAllByRole('cell')[1]?.textContent)).toEqual(['−48', '−2', '+350']);
+    expect(rows.map((r) => within(r).getAllByRole('cell')[1]?.textContent)).toEqual(['−48', '−2', '+350', '+30']);
     expect(within(history).getByRole('link', { name: 'Delivery #41' })).toHaveAttribute('href', '/deliveries/41');
     expect(within(history).getByText('Two birds died in transit')).toBeInTheDocument();
     expect(within(history).getByText('₱180.00')).toBeInTheDocument();
   });
 
-  it('hides unit costs an assistant may not see', async () => {
+  it('gives an assistant no cost column, even for a purchase they recorded themselves', async () => {
     await asAssistant();
     renderApp('/stock/history?productId=2&branchId=1', { signedIn: true });
     const history = await screen.findByRole('table', { name: 'Movements of Chicken at Branch 1' });
-    expect(within(history).queryByText(/₱/)).not.toBeInTheDocument();
+    // The fixture returns ₱175 on the assistant's own purchase, as the API does; the UI must still leave it out.
+    expect(within(history).getByRole('row', { name: /\+30/ })).toBeInTheDocument();
+    expect(within(history).queryByRole('columnheader', { name: 'Unit cost' })).not.toBeInTheDocument();
+    expect(screen.queryByText(/₱/)).not.toBeInTheDocument();
+  });
+
+  it("never shows the previous product's rows while another one loads", async () => {
+    let release!: () => void;
+    const gate = new Promise<void>((resolve) => (release = resolve));
+    renderApp('/stock/history?productId=2&branchId=1', { signedIn: true });
+    const user = userEvent.setup();
+    await screen.findByRole('table', { name: /Movements of Chicken/ });
+    // Hold back the next answer so the switch is caught mid-flight.
+    server.use(http.get('*/api/stock/movements', async () => (await gate, HttpResponse.json({ content: [], page: { number: 0, size: 20, totalElements: 0, totalPages: 1 } }))));
+    await user.selectOptions(screen.getByLabelText('Product'), 'Cage');
+    await waitFor(() => expect(screen.queryByRole('table', { name: /Movements of/ })).not.toBeInTheDocument());
+    expect(screen.queryByText('−48')).not.toBeInTheDocument();
+    release();
+    expect(await screen.findByText('No movements yet')).toBeInTheDocument();
   });
 
   it('switching product starts again and shows an empty state', async () => {

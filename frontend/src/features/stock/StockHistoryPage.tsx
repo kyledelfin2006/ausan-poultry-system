@@ -5,6 +5,8 @@
 import { Link, useSearchParams } from 'react-router';
 import { ArrowDownToLine, ArrowUpFromLine } from 'lucide-react';
 import type { Movement, MovementType } from '@/api/types';
+import { useSession } from '@/auth/session';
+import type { Column } from '@/components/ui/DataTable';
 import { PageHeader } from '@/components/layout/PageHeader';
 import { buttonStyles } from '@/components/ui/Button';
 import { DataTable } from '@/components/ui/DataTable';
@@ -20,6 +22,10 @@ import { useMovements } from './queries';
 
 export function StockHistoryPage() {
   const [params, setParams] = useSearchParams();
+  const { can } = useSession();
+  // Assistants never get a cost column, not even an empty one (ui-design.md §1). The API still returns the price on
+  // their own purchases, so the column is left out by capability rather than by whether a value arrived.
+  const showCost = can('VIEW_COST_AND_PROFIT');
   const products = useProducts();
   const branches = useBranches();
 
@@ -99,8 +105,9 @@ export function StockHistoryPage() {
                   align: 'right',
                   cell: (m) => <span className="font-bold">{formatDelta(m.quantityDelta ?? 0)}</span>,
                 },
-                // Shown only where the server sent a cost: assistants get it on their own purchases only.
-                { key: 'cost', header: 'Unit cost', align: 'right', cell: (m) => (m.unitCost != null ? formatUnitCost(m.unitCost) : <span className="text-muted">—</span>) },
+                ...(showCost
+                  ? [{ key: 'cost', header: 'Unit cost', align: 'right', cell: (m) => (m.unitCost != null ? formatUnitCost(m.unitCost) : <span className="text-muted">—</span>) } satisfies Column<Movement>]
+                  : []),
                 { key: 'details', header: 'Details', cell: (m) => <Details movement={m} /> },
                 { key: 'recorded', header: 'Recorded', cell: (m) => <span className="text-muted">{m.createdAt ? formatDateTime(m.createdAt) : ''}</span> },
               ]}
