@@ -167,10 +167,43 @@ jobs:
           # Block a finding even when no fixed version has been published.
           ignore-unfixed: false
 
+  # Type check, lint, test and build the React UI, and fail if its generated API types are stale.
+  frontend:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: frontend
+    steps:
+      # Fetch the exact commit being checked.
+      - uses: actions/checkout@v7
+      # Node matches frontend/package.json engines; the npm cache is keyed by the lockfile.
+      - uses: actions/setup-node@v5
+        with:
+          node-version: '24'
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      # Install exactly what the lockfile pins.
+      - run: npm ci
+      # The UI's API types must match docs/api/openapi.json, which the backend snapshot test keeps current.
+      - name: Check generated API types
+        run: npm run api:check
+      - name: Type check
+        run: npm run typecheck
+      - name: Lint
+        run: npm run lint
+      - name: Test
+        run: npm test
+      - name: Build
+        run: npm run build
+      # Same bar as the Maven scan: no known HIGH or CRITICAL vulnerability in shipped packages.
+      - name: Audit production dependencies
+        run: npm audit --omit=dev --audit-level=high
+
   # Build the production image from the exact commit that passed every gate, and publish it for the deploy host.
   publish-image:
     # Publish only after all three gates pass; a failing commit never reaches the registry.
-    needs: [unit-test, integration-test, security-scan]
+    needs: [unit-test, integration-test, security-scan, frontend]
     # Pull requests are checked but never publish; only commits that land on main are released.
     if: ${{ github.event_name == 'push' && github.ref == 'refs/heads/main' }}
     runs-on: ubuntu-latest
