@@ -50,6 +50,8 @@ Before the system, stock, deliveries and money lived in paper logs, notepads and
 - [Engineering problems solved](#engineering-problems-solved)
 - [Quick Start](#quick-start)
   - [Run with demo data](#run-with-demo-data)
+  - [Run offline](#run-offline)
+  - [Frontend (development)](#frontend-development)
 - [Demo Accounts](#demo-accounts)
   - [What the demo data contains](#what-the-demo-data-contains)
   - [Reset data to default](#reset-data-to-default)
@@ -152,7 +154,13 @@ The API is then on <http://localhost:8080>. Log in and call it as shown in the [
 
 ### Run with demo data
 
-Start a throw-away database (it is deleted when stopped), then the app in demo mode. It seeds the [demo accounts](#demo-accounts) on first start; the dev `compose.yaml` volume is left alone.
+On Windows, one command starts everything (database, backend, frontend) and opens the browser; it works offline after a one-time preparation, see [Run offline](#run-offline):
+
+```powershell
+./scripts/run-demo.ps1
+```
+
+By hand, on any OS: start a throw-away database (it is deleted when stopped), then the app in demo mode. It seeds the [demo accounts](#demo-accounts) on first start; the dev `compose.yaml` volume is left alone.
 
 ```powershell
 docker run --rm -d --name ausan-demo-db -e POSTGRES_DB=poultry -e POSTGRES_USER=poultry -e POSTGRES_PASSWORD=poultry -p 127.0.0.1:55432:5432 postgres:17
@@ -164,9 +172,49 @@ $env:SPRING_PROFILES_ACTIVE = "demo"
 
 Then start the frontend (next section) and sign in at <http://localhost:5173>. Stop with `Ctrl+C` and `docker stop ausan-demo-db`.
 
+### Run offline
+
+Nothing in the running app needs the internet: fonts and icons are bundled, the browser talks only to the local frontend server, and the backend talks only to the local PostgreSQL container. Only the **first** setup downloads things, so do it once while online:
+
+```powershell
+./scripts/run-demo.ps1 -Prepare
+```
+
+That pulls the `postgres:17` image, downloads every Maven dependency and plugin (a package build with tests skipped) and installs the frontend packages from `package-lock.json`. After that, with no connection:
+
+```powershell
+./scripts/run-demo.ps1                 # database + backend + frontend, then opens http://localhost:5173
+./scripts/run-demo.ps1 -ApiPort 8081   # if port 8080 is taken (also -WebPort, -DbPort, -NoBrowser)
+./scripts/run-demo.ps1 -Stop           # stops all three; the demo data is deleted and re-seeded next time
+```
+
+The script never downloads anything on a normal run: Docker uses `--pull never`, Maven runs with `-o` (offline) and Vite serves from `node_modules`. It stops with a clear message if something was not prepared. The backend and frontend run in their own windows so you can watch their logs. It needs PowerShell 7 and Docker Desktop.
+
+The same thing by hand (macOS, Linux or Git Bash), after `docker pull postgres:17`, `./mvnw -DskipTests package` and `npm ci` once online:
+
+```bash
+docker run --rm -d --pull never --name ausan-demo-db -e POSTGRES_DB=poultry -e POSTGRES_USER=poultry   -e POSTGRES_PASSWORD=poultry -p 127.0.0.1:55432:5432 postgres:17
+export APP_SECURITY_JWT_SECRET="$(openssl rand -base64 48)" SPRING_PROFILES_ACTIVE=demo
+./mvnw -o spring-boot:run "-Dspring-boot.run.arguments=--spring.docker.compose.enabled=false   --spring.datasource.url=jdbc:postgresql://127.0.0.1:55432/poultry --spring.datasource.username=poultry --spring.datasource.password=poultry"
+# second terminal
+cd frontend && npm run dev            # http://localhost:5173
+```
+
+Tests can run offline too once `postgres:17` and `testcontainers/ryuk` are pulled (any earlier `./mvnw verify` pulls both): `./mvnw -o verify`.
+
 ### Frontend (development)
 
-Needs Node.js 22 or later. With the backend running on :8080, Vite proxies `/api` so the browser sees one origin:
+Needs Node.js 22 or later. With the backend running on :8080, Vite proxies `/api` so the browser sees one origin.
+
+How the pieces connect:
+
+```text
+browser ──> Vite dev server :5173 ──(serves the React app)
+   │
+   └─ fetch("/api/...") ──> same Vite server ──proxy──> Spring Boot :8080 (API_URL) ──JDBC──> PostgreSQL
+```
+
+The React app only ever calls relative `/api/...` URLs, so it never needs to know where the backend is and no CORS is involved. Vite forwards those calls to `API_URL` (default `http://localhost:8080`; set `API_URL=http://localhost:8081` to point elsewhere). Each call carries the sign-in token as `Authorization: Bearer …` (kept in the tab's `sessionStorage`); the backend checks it against the database on every request. In production the plan is the same single origin: the built frontend is served by the Spring Boot app itself ([UI plan, decision 2](docs/design/ui-implementation-plan.md#2-decisions)).
 
 ```powershell
 cd frontend
