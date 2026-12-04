@@ -1,0 +1,47 @@
+# Demo stack: the application image (UI and API on one origin) in demo mode, plus a throw-away PostgreSQL.
+# Synthetic data only; the demo accounts are public (README, Demo Accounts). Never point this at real data.
+#
+#   docker compose -f compose.demo.yaml build        # once, online: base images, Maven and npm packages
+#   docker compose -f compose.demo.yaml up           # any time, offline: http://localhost:8080
+#   docker compose -f compose.demo.yaml down         # stop; the database lives in memory, so it is gone
+#
+# DEMO_PORT picks another host port (default 8080). After changing the code, rebuild with `up --build`.
+name: ausan-demo
+services:
+  postgres:
+    image: postgres:17
+    environment:
+      # Fixed demo credentials, not secrets: the database has no published port and holds only demo data.
+      POSTGRES_DB: poultry
+      POSTGRES_USER: poultry
+      POSTGRES_PASSWORD: poultry
+    # In memory: every start is an empty database, which demo mode then seeds.
+    tmpfs:
+      - /var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U poultry -d poultry"]
+      interval: 3s
+      timeout: 3s
+      retries: 20
+
+  app:
+    image: ausan-poultry-system:demo
+    build: .
+    depends_on:
+      postgres:
+        condition: service_healthy
+    environment:
+      # Replaces the image's prod profile; the app refuses to run demo and prod together.
+      SPRING_PROFILES_ACTIVE: demo
+      SPRING_DATASOURCE_URL: jdbc:postgresql://postgres:5432/poultry
+      SPRING_DATASOURCE_USERNAME: poultry
+      SPRING_DATASOURCE_PASSWORD: poultry
+      SPRING_DOCKER_COMPOSE_ENABLED: "false"
+    # A fresh random signing key on every start, so no secret is stored in this file; restarting signs everyone out.
+    entrypoint:
+      - sh
+      - -c
+      - export APP_SECURITY_JWT_SECRET="$$(head -c 48 /dev/urandom | base64 | tr -d '\n')"; exec java $$JAVA_OPTS -jar /app/*.jar
+    ports:
+      # Localhost only: the demo passwords are public.
+      - "127.0.0.1:${DEMO_PORT:-8080}:8080"
