@@ -1,11 +1,11 @@
 /** Every route in ui-design.md §6. Screens of later phases render PlannedPage until they are built. */
-import type { RouteObject } from 'react-router';
+import { Navigate, type RouteObject } from 'react-router';
 import { RequireAuth, RequireCapability } from '@/auth/guards';
 import { AppShell } from '@/components/layout/AppShell';
-import { AccountPage } from '@/features/account/AccountPage';
 import { ChangePasswordPage } from '@/features/auth/ChangePasswordPage';
 import { LoginPage } from '@/features/auth/LoginPage';
 import { NotFoundPage, PlannedPage } from '@/features/placeholder/PlannedPage';
+import { SettingsPage } from '@/features/settings/SettingsPage';
 import { RouteError } from './RouteError';
 
 export const routes: RouteObject[] = [
@@ -45,7 +45,9 @@ export const routes: RouteObject[] = [
               </RequireCapability>
             ),
           },
-          { path: 'account', element: <AccountPage /> },
+          { path: 'settings', element: <SettingsPage /> },
+          // Old address of the same page.
+          { path: 'account', element: <Navigate to="/settings" replace /> },
           { path: '*', element: <NotFoundPage /> },
         ],
       },

@@ -1,17 +1,20 @@
-/** Account: who you are, your role and what it allows, change password and sign out. */
+/**
+ * Settings: your profile, password and sign-out, and in demo mode the owner's "Reset data to default".
+ */
 import { Link } from 'react-router';
 import { KeyRound, LogOut } from 'lucide-react';
 import { useSession } from '@/auth/session';
 import { PageHeader } from '@/components/layout/PageHeader';
 import { Button, buttonStyles } from '@/components/ui/Button';
 import { formatTime } from '@/lib/dates';
+import { DemoDataSection } from './DemoDataSection';
 
-export function AccountPage() {
+export function SettingsPage() {
   const { me, expiresAt, signOut } = useSession();
   if (!me) return null;
   return (
     <div className="flex flex-col gap-6">
-      <PageHeader title="Account" />
+      <PageHeader title="Settings" />
       <section aria-labelledby="profile" className="rounded-[var(--radius-card)] border border-border bg-surface p-4 shadow-[var(--shadow-card)] tablet:p-6">
         <h2 id="profile" className="text-xl">
           Profile
@@ -30,7 +33,13 @@ export function AccountPage() {
             </>
           ) : null}
         </dl>
-        <div className="mt-6 flex flex-wrap gap-3">
+      </section>
+
+      <section aria-labelledby="security" className="rounded-[var(--radius-card)] border border-border bg-surface p-4 shadow-[var(--shadow-card)] tablet:p-6">
+        <h2 id="security" className="text-xl">
+          Password and sessions
+        </h2>
+        <div className="mt-4 flex flex-wrap gap-3">
           <Link to="/change-password" className={buttonStyles({ variant: 'secondary' })}>
             <KeyRound aria-hidden className="size-5" />
             Change password
@@ -40,6 +49,8 @@ export function AccountPage() {
           </Button>
         </div>
       </section>
+
+      <DemoDataSection />
     </div>
   );
 }

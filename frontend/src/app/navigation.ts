@@ -2,7 +2,7 @@
  * Navigation by capability (ui-design.md §6). An item without `capability` is for every signed-in user; with one,
  * it is absent (not disabled) for users who lack it.
  */
-import { ChartColumn, CircleUser, LayoutDashboard, Package, Receipt, ScrollText, ShoppingCart, Tags, Truck, Users, Wallet, type LucideIcon } from 'lucide-react';
+import { ChartColumn, LayoutDashboard, Package, Receipt, ScrollText, Settings, ShoppingCart, Tags, Truck, Users, Wallet, type LucideIcon } from 'lucide-react';
 import type { Capability } from '@/api/types';
 
 export interface NavItem {
@@ -27,7 +27,7 @@ export const adminNav: NavItem[] = [
   { to: '/audit', label: 'Audit trail', icon: ScrollText, capability: 'VIEW_AUDIT_LOG' },
 ];
 
-export const accountNav: NavItem = { to: '/account', label: 'Account', icon: CircleUser };
+export const accountNav: NavItem = { to: '/settings', label: 'Settings', icon: Settings };
 
 /** The (+) quick actions: the daily jobs, reachable from anywhere (ui-design.md §1). */
 export const quickActions: NavItem[] = [

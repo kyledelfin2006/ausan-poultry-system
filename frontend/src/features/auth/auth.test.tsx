@@ -92,8 +92,8 @@ describe('navigation by capability', () => {
   });
 
   it('has no axe violations in the app frame', async () => {
-    const { container } = renderApp('/account', { signedIn: true });
-    await screen.findByRole('heading', { name: 'Account', level: 1 });
+    const { container } = renderApp('/settings', { signedIn: true });
+    await screen.findByRole('heading', { name: 'Settings', level: 1 });
     expect(await axeViolations(container)).toEqual([]);
   });
 });
@@ -106,10 +106,10 @@ describe('session end', () => {
     expect(sessionStorage.length).toBe(0);
   });
 
-  it('signs out from Account and ends the session on the server', async () => {
+  it('signs out from Settings and ends the session on the server', async () => {
     let loggedOut = false;
     server.use(http.post('*/api/auth/logout', () => ((loggedOut = true), new HttpResponse(null, { status: 204 }))));
-    renderApp('/account', { signedIn: true });
+    renderApp('/settings', { signedIn: true });
     const user = userEvent.setup();
     await user.click(await screen.findByRole('button', { name: 'Sign out on every device' }));
     expect(await screen.findByText('You have signed out.')).toBeInTheDocument();

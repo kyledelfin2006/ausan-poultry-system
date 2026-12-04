@@ -20,7 +20,7 @@ export function ChangePasswordPage() {
       </p>
       <ChangePasswordForm />
       <div className="mt-4 flex justify-between gap-2">
-        {forced ? <span /> : <Link to="/account" className="inline-flex min-h-11 items-center font-semibold text-brand underline">Back to account</Link>}
+        {forced ? <span /> : <Link to="/settings" className="inline-flex min-h-11 items-center font-semibold text-brand underline">Back to settings</Link>}
         <Button variant="ghost" onClick={() => void signOut()}>
           Sign out
         </Button>
