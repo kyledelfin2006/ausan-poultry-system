@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" role="img" aria-label="Ausan">
+  <!-- Simplified hen-head mark drawn from the Ausan badge: comb red, white head, yolk beak. -->
+  <defs><clipPath id="c"><circle cx="32" cy="32" r="32"/></clipPath></defs>
+  <g clip-path="url(#c)">
+    <rect width="64" height="64" fill="#9B010B"/>
+    <circle cx="23" cy="21" r="6.5" fill="#E60012"/>
+    <circle cx="31.5" cy="15.5" r="7" fill="#E60012"/>
+    <circle cx="40" cy="20" r="6.5" fill="#E60012"/>
+    <path d="M15 66 C12 46 16 27 32 25 C45 24 51 33 49 43 C48 50 45 56 45 66 Z" fill="#FFFFFF"/>
+    <path d="M47.5 33 L58 37.5 L47.5 41.5 Z" fill="#FBBC05"/>
+    <ellipse cx="46.5" cy="46" rx="3.6" ry="5.2" fill="#E60012"/>
+    <path d="M34.5 34 q3.2 -3.4 6.4 0" fill="none" stroke="#7A0008" stroke-width="2.4" stroke-linecap="round"/>
+  </g>
+</svg>
