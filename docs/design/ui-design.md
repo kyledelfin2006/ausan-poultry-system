@@ -51,9 +51,11 @@ Sampled from the logo and rounded to a usable scale.
 | `surface` | `#FFFFFF` | `#221A1B` | cards, tables |
 | `text` | `#2B1B1B` | `#F5ECEA` | body |
 | `text-muted` | `#6B5757` | `#BBA8A8` | labels |
-| `border` | `#E8DEDB` | `#3A2D2E` | dividers |
+| `border` | `#E8DEDB` | `#3A2D2E` | dividers and card edges only (1.3:1, decorative) |
+| `border-strong` | `#8A7675` | `#7A6A6B` | input, select and checkbox edges (4.3:1 and 3.3:1, meets WCAG 1.4.11's 3:1) |
+| `focus` | `#9B010B` | `#FF8A8F` | 2 px focus ring with 2 px offset (8.2:1 on `bg`) |
 
-On `brand`, text is white in light mode and `#171112` in dark mode. Checked light pairs range from 4.8:1 (white on `brand-bright`) to 15:1; dark-mode muted text and borders still need checking.
+On `brand`, text is white in light mode and `#171112` in dark mode. Measured pairs (WCAG 2.2): `text-muted` on `bg` 6.3:1, `brand` on `bg` 8.2:1, white on `brand` 8.7:1, dark `text-muted` on dark `surface` 7.5:1, `accent` bar on `brand` 5.1:1. `accent` on white is only 1.7:1, so it is never text, a focus ring or the only indicator on a light surface. `border` fails 3:1 and is never the only edge of a control.
 
 **Red is the brand, so it cannot also be the only danger signal.** Every status pairs colour with an icon and a word, and destructive actions are outlined buttons with a confirmation that names the effect.
 
@@ -79,6 +81,7 @@ Light mode ships first; tokens make dark mode a later switch.
 - Icons: Lucide, plus the three brand illustrations.
 - Plain words: "Record purchase", "Create delivery", "Money still held", not "retained entry".
 - Accessibility target: WCAG 2.2 AA, full keyboard use, visible focus ring.
+- Components, their states, layout breakpoints and motion: [ui-components.md](ui-components.md).
 
 ## 6. Structure
 
