@@ -166,3 +166,48 @@ jobs:
           exit-code: '1'
           # Block a finding even when no fixed version has been published.
           ignore-unfixed: false
+
+  # Build the production image from the exact commit that passed every gate, and publish it for the deploy host.
+  publish-image:
+    # Publish only after all three gates pass; a failing commit never reaches the registry.
+    needs: [unit-test, integration-test, security-scan]
+    # Pull requests are checked but never publish; only commits that land on main are released.
+    if: ${{ github.event_name == 'push' && github.ref == 'refs/heads/main' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    # Only this job may write packages; the rest of the workflow stays read-only.
+    permissions:
+      contents: read
+      packages: write
+    steps:
+      # Build the same commit that the gates tested.
+      - uses: actions/checkout@v7
+      # Buildx is needed for the layer cache and the multi-step build below.
+      - uses: docker/setup-buildx-action@v3
+      # GITHUB_TOKEN authenticates to GHCR; no personal token is stored in the repository.
+      - uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      # Tag each image with the commit and with "main"; the deploy host follows "main" and rolls back by digest.
+      - name: Image tags
+        id: meta
+        uses: docker/metadata-action@v5
+        with:
+          images: ghcr.io/${{ github.repository }}
+          tags: |
+            type=raw,value=main
+            type=sha,format=long
+      # Build from the Dockerfile (tests run in the gates above, so the image build skips them) and push.
+      - name: Build and push image
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          file: Dockerfile
+          push: true
+          tags: ${{ steps.meta.outputs.tags }}
+          labels: ${{ steps.meta.outputs.labels }}
+          # Reuse layers between runs so the Maven download layer is not rebuilt each time.
+          cache-from: type=gha
+          cache-to: type=gha,mode=max

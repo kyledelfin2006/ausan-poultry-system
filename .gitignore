@@ -35,3 +35,6 @@ build/
 # Local secrets
 .env
 backups/
+
+# Deploy host: the state and log written by scripts/deploy.ps1
+logs/

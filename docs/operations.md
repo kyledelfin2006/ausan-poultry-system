@@ -43,12 +43,58 @@ The API speaks plain HTTP. Put a reverse proxy with TLS (Caddy, nginx, Cloudflar
 
 ## 2. Upgrade
 
+Once the scheduled task in section 2a is set up, upgrades happen by themselves: merging to `main` publishes an image and the task deploys it. The manual upgrade below is the fallback, for example when the task is disabled or you need to deploy a specific local build.
+
 ```powershell
 ./scripts/backup.sh                        # always back up first
 git pull
 docker compose -f compose.prod.yaml --env-file .env up -d --build
 docker compose -f compose.prod.yaml --env-file .env logs -f app    # watch Flyway apply migrations
 ```
+
+## 2a. Automatic deploy from the published image
+
+The pipeline is pull-based. CI publishes `ghcr.io/kyledelfin2006/ausan-poultry-system:main` on every push to `main` after all gates pass. A Windows scheduled task on this PC runs [scripts/deploy.ps1](../scripts/deploy.ps1). GitHub never connects to this machine, so no runner or deploy secret lives in GitHub.
+
+Each run:
+
+1. Pulls the image tag. If the running container already uses it, the run ends.
+2. Skips an image that failed a previous deploy, so a broken build is not retried every few minutes. The next commit on `main` is a new image and is deployed.
+3. Takes a database backup with `scripts/backup.sh` through Git Bash. If the backup fails, nothing is changed.
+4. Tags the running image as `:rollback`, starts the new app, and waits for the healthcheck to report `healthy` (up to 180 s).
+5. If the new app is not healthy, restores the previous image and records the failed one in `logs/failed-image.txt`. Every step is written to `logs/deploy.log`.
+
+**Migrations are forward-only.** A rollback restores the old image. If the failed release already applied a migration, the old code may not start against the new schema; then restore the backup from step 3 (section 5). Check `logs/deploy.log` after any rollback.
+
+### One-time setup
+
+1. **Docker Desktop** starts when you sign in, and the containers have `restart: unless-stopped`.
+2. **The image is readable.** Find the package at GitHub → your profile → Packages → `ausan-poultry-system`. If it is private, create a classic personal access token with only `read:packages`, then run `docker login ghcr.io -u kyledelfin2006` and paste the token when asked. Docker stores it in the Windows credential store; never put it in `.env` or the repository.
+3. **Production runs from the image.** Your first deploy from the image replaces the locally built container. Run it once by hand so the data volume and `.env` are checked first:
+
+   ```powershell
+   pwsh -NoProfile -File scripts/deploy.ps1
+   ```
+
+4. **Register the task**, to run every 5 minutes as your user, with one run at a time:
+
+   ```powershell
+   $repo = 'C:\Users\User\IdeaProjects\poultry-management-system'
+   $action = New-ScheduledTaskAction -Execute 'pwsh.exe' -Argument "-NoProfile -WindowStyle Hidden -File `"$repo\scripts\deploy.ps1`"" -WorkingDirectory $repo
+   $trigger = New-ScheduledTaskTrigger -Once -At (Get-Date) -RepetitionInterval (New-TimeSpan -Minutes 5)
+   $settings = New-ScheduledTaskSettingsSet -MultipleInstances IgnoreNew -StartWhenAvailable -ExecutionTimeLimit (New-TimeSpan -Minutes 30)
+   Register-ScheduledTask -TaskName 'Ausan deploy' -Action $action -Trigger $trigger -Settings $settings -Description 'Pull and deploy the latest Ausan image' -RunLevel Limited
+   ```
+
+   Pause it with `Disable-ScheduledTask -TaskName 'Ausan deploy'`, resume with `Enable-ScheduledTask -TaskName 'Ausan deploy'`.
+
+5. **Check the log** after the first scheduled run: `Get-Content .\logs\deploy.log -Tail 20`.
+
+### Limits to know
+
+- Deploys happen within about 5 minutes of a merge, and only while this PC is on, awake and signed in with Docker Desktop running. A run while Docker is down logs `Docker is not running` and retries on the next tick.
+- Nothing here exposes the API to the internet. Section 1 "Exposing it" still applies.
+- The script does not run migrations separately; Flyway runs inside the new app on start, as before.
 
 Flyway runs pending migrations when the new app starts. Postgres data lives in the `ausan_pgdata` volume and survives rebuilds. The app stops gracefully (up to 30 s) so in-flight requests finish.
 
