@@ -11,6 +11,7 @@ import java.util.List;
 import javax.crypto.SecretKey;
 import javax.crypto.spec.SecretKeySpec;
 import kyle.poultry.shared.web.RequestIdFilter;
+import kyle.poultry.shared.web.UiPaths;
 import org.springframework.boot.context.properties.EnableConfigurationProperties;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
@@ -53,6 +54,17 @@ import org.springframework.web.cors.UrlBasedCorsConfigurationSource;
 @EnableConfigurationProperties({SecurityProperties.class, BootstrapProperties.class, CorsProperties.class})
 class SecurityConfig {
 
+    /** Content-Security-Policy for API responses: nothing may load and nothing may frame them. */
+    static final String API_CSP = "default-src 'none'; frame-ancestors 'none'";
+
+    /**
+     * Content-Security-Policy for the UI: only this origin's scripts, styles, fonts, images and API calls. React sets
+     * a few inline style attributes (never style elements or scripts), hence {@code style-src-attr 'unsafe-inline'}.
+     */
+    static final String UI_CSP = "default-src 'self'; script-src 'self'; style-src 'self'; style-src-attr 'unsafe-inline'; "
+            + "img-src 'self' data:; font-src 'self'; connect-src 'self'; manifest-src 'self'; object-src 'none'; "
+            + "base-uri 'self'; form-action 'self'; frame-ancestors 'none'";
+
     /**
      * Defines which requests need authentication and how tokens are turned into an authenticated user.
      *
@@ -68,8 +80,10 @@ class SecurityConfig {
                 .cors(c -> {})                              // uses the CorsConfigurationSource bean below
                 .sessionManagement(s -> s.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
                 .headers(h -> h
-                        // An API returns data, never pages: forbid loading anything, framing, and sniffing.
-                        .contentSecurityPolicy(csp -> csp.policyDirectives("default-src 'none'; frame-ancestors 'none'"))
+                        // API responses are data, never pages: forbid loading anything and framing. The UI pages the same
+                        // app serves get a strict same-origin policy instead, so the browser can run the app's own files.
+                        .addHeaderWriter((request, response) -> response.setHeader("Content-Security-Policy",
+                                UiPaths.isUiPath(request.getRequestURI()) ? UI_CSP : API_CSP))
                         .referrerPolicy(r -> r.policy(ReferrerPolicyHeaderWriter.ReferrerPolicy.NO_REFERRER))
                         // Only sent on HTTPS requests (browsers ignore it on HTTP); with a TLS-terminating proxy the
                         // proxy must forward the scheme, see docs/security.md.
@@ -77,6 +91,10 @@ class SecurityConfig {
                         .addHeaderWriter(new StaticHeadersWriter("Permissions-Policy", "camera=(), microphone=(), geolocation=()")))
                 .authorizeHttpRequests(a -> a
                         .requestMatchers("/api/auth/login", "/actuator/health/**").permitAll()
+                        // The UI's files and client-side routes are public (the sign-in page is one of them); all data
+                        // stays behind /api. UiPaths keeps /api, /actuator, /v3 and /error out of this rule.
+                        .requestMatchers(request -> ("GET".equals(request.getMethod()) || "HEAD".equals(request.getMethod()))
+                                && UiPaths.isUiPath(request.getRequestURI())).permitAll()
                         // Demo status is read by the sign-in page; it lists logins only when demo mode is on.
                         .requestMatchers(HttpMethod.GET, "/api/demo").permitAll()
                         .requestMatchers("/api/demo/reset").access(requiring(Capability.MANAGE_USERS))
