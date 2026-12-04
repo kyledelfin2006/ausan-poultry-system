@@ -15,6 +15,7 @@ import { Alert } from '@/components/ui/Alert';
 import { Button } from '@/components/ui/Button';
 import { PasswordField, TextField } from '@/components/ui/Field';
 import { useCountdown } from '@/lib/useCountdown';
+import { DemoAccounts } from '@/features/demo/DemoAccounts';
 import { AuthLayout } from './AuthLayout';
 
 const schema = z.object({
@@ -27,6 +28,7 @@ const endMessages: Record<EndReason, string> = {
   'signed-out': 'You have signed out.',
   expired: 'Your session ended. Sign in again.',
   'password-changed': 'Password changed. Sign in with your new password.',
+  'demo-reset': 'The demo data was reset to its defaults. Sign in again.',
 };
 
 export function LoginPage() {
@@ -36,7 +38,7 @@ export function LoginPage() {
   const next = safeNext(params.get('next'));
   const [formError, setFormError] = useState<ApiError | Error | null>(null);
   const throttle = useCountdown();
-  const { register, handleSubmit, formState, setFocus } = useForm<Values>({ resolver: zodResolver(schema) });
+  const { register, handleSubmit, formState, setFocus, setValue } = useForm<Values>({ resolver: zodResolver(schema) });
 
   useEffect(() => {
     document.title = 'Sign in - Ausan';
@@ -88,6 +90,14 @@ export function LoginPage() {
           {throttled ? 'Sign in is paused. Try again in about a minute.' : ''}
         </p>
       </form>
+      <DemoAccounts
+        onUse={(account) => {
+          // Fill both fields and leave the final click to the user, so signing in is still a deliberate act.
+          setValue('username', account.username, { shouldValidate: true });
+          setValue('password', account.password, { shouldValidate: true });
+          setFocus('password');
+        }}
+      />
     </AuthLayout>
   );
 }

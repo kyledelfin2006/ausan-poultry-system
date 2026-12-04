@@ -7,7 +7,7 @@ import { clock } from '@/lib/clock';
 const KEY = 'ausan.session';
 
 /** Why the session ended, shown on the sign-in page. */
-export type EndReason = 'signed-out' | 'expired' | 'password-changed';
+export type EndReason = 'signed-out' | 'expired' | 'password-changed' | 'demo-reset';
 
 export interface StoredSession {
   token: string;
