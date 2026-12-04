@@ -39,4 +39,18 @@ export function signInAs(me: Me) {
   ];
 }
 
-export const server = setupServer(...signInAs(ownerMe));
+/** Demo mode off, as on a real server. */
+export const demoOff = http.get('*/api/demo', () => HttpResponse.json({ enabled: false, accounts: [] }));
+
+/** Demo mode on, with the documented accounts. */
+export const demoOn = http.get('*/api/demo', () =>
+  HttpResponse.json({
+    enabled: true,
+    accounts: [
+      { username: 'owner', password: 'demo-owner-pass', displayName: 'Demo Owner', role: 'OWNER' },
+      { username: 'assistant', password: 'demo-assistant-pass', displayName: 'Demo Assistant', role: 'ASSISTANT' },
+    ],
+  }),
+);
+
+export const server = setupServer(...signInAs(ownerMe), demoOff);

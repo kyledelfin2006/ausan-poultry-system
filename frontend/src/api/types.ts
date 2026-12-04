@@ -14,3 +14,11 @@ export interface LoginResponse {
   role: Role;
   displayName: string;
 }
+
+/** A demo login; the server always sends every field, though the spec marks none as required. */
+export type DemoAccount = Required<Schemas['DemoAccountView']>;
+/** Demo mode status with defaults filled in. */
+export interface DemoStatus {
+  enabled: boolean;
+  accounts: DemoAccount[];
+}
