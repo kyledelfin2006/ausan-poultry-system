@@ -2,7 +2,7 @@
  * Labelled text inputs per ui-components.md §3: a visible label, help and error linked by aria-describedby,
  * error shown with an icon and words, 16 px text so phones do not zoom.
  */
-import { useId, useState, type InputHTMLAttributes, type Ref } from 'react';
+import { useId, useState, type InputHTMLAttributes, type ReactNode, type Ref, type SelectHTMLAttributes, type TextareaHTMLAttributes } from 'react';
 import { CircleExclamationPoint, Eye, EyeOff } from 'lucide-react';
 import { cn } from '@/lib/cn';
 
@@ -85,6 +85,97 @@ export function PasswordField({ label, help, error, className, ref, ...input }: 
       ) : null}
       <FieldError id={errorId} message={error} />
     </div>
+  );
+}
+
+export interface SelectFieldProps extends Omit<SelectHTMLAttributes<HTMLSelectElement>, 'id'> {
+  label: string;
+  help?: string;
+  error?: string;
+  /** Text of an empty first option, such as "Choose a product"; omit to force a value. */
+  placeholder?: string;
+  options: { value: string | number; label: string }[];
+  ref?: Ref<HTMLSelectElement>;
+}
+
+/** A labelled native select: works with every screen reader and phone picker. */
+export function SelectField({ label, help, error, placeholder, options, className, ref, ...select }: SelectFieldProps) {
+  const id = useId();
+  const helpId = help ? `${id}-help` : undefined;
+  const errorId = error ? `${id}-error` : undefined;
+  return (
+    <div className={cn('flex flex-col gap-1', className)}>
+      <label htmlFor={id} className="text-sm font-semibold text-text">
+        {label}
+      </label>
+      <select
+        id={id}
+        ref={ref}
+        className={cn(inputClass, 'pr-8')}
+        aria-invalid={error ? true : undefined}
+        aria-describedby={[helpId, errorId].filter(Boolean).join(' ') || undefined}
+        {...select}
+      >
+        {placeholder !== undefined ? <option value="">{placeholder}</option> : null}
+        {options.map((o) => (
+          <option key={o.value} value={o.value}>
+            {o.label}
+          </option>
+        ))}
+      </select>
+      {help ? (
+        <p id={helpId} className="text-sm text-muted">
+          {help}
+        </p>
+      ) : null}
+      <FieldError id={errorId} message={error} />
+    </div>
+  );
+}
+
+export interface TextAreaFieldProps extends Omit<TextareaHTMLAttributes<HTMLTextAreaElement>, 'id'> {
+  label: string;
+  help?: string;
+  error?: string;
+  ref?: Ref<HTMLTextAreaElement>;
+}
+
+/** A labelled multi-line input. */
+export function TextAreaField({ label, help, error, className, ref, ...area }: TextAreaFieldProps) {
+  const id = useId();
+  const helpId = help ? `${id}-help` : undefined;
+  const errorId = error ? `${id}-error` : undefined;
+  return (
+    <div className={cn('flex flex-col gap-1', className)}>
+      <label htmlFor={id} className="text-sm font-semibold text-text">
+        {label}
+      </label>
+      <textarea
+        id={id}
+        ref={ref}
+        rows={2}
+        className={cn(inputClass, 'py-2')}
+        aria-invalid={error ? true : undefined}
+        aria-describedby={[helpId, errorId].filter(Boolean).join(' ') || undefined}
+        {...area}
+      />
+      {help ? (
+        <p id={helpId} className="text-sm text-muted">
+          {help}
+        </p>
+      ) : null}
+      <FieldError id={errorId} message={error} />
+    </div>
+  );
+}
+
+/** A labelled checkbox with a 44 px target. */
+export function CheckboxField({ label, className, ref, ...input }: Omit<InputHTMLAttributes<HTMLInputElement>, 'type'> & { label: ReactNode; ref?: Ref<HTMLInputElement> }) {
+  return (
+    <label className={cn('inline-flex min-h-11 cursor-pointer items-center gap-2 text-base', className)}>
+      <input ref={ref} type="checkbox" className="size-5 accent-[var(--color-brand)]" {...input} />
+      {label}
+    </label>
   );
 }
 

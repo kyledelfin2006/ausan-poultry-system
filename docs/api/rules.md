@@ -12,6 +12,7 @@ An **append-only ledger of movements**; balances are derived from it. A mistake 
 
 - Types: `OPENING` and `ADJUSTMENT` (owner only), `PURCHASE`, `DONATION`, `USAGE`. `DELIVERY_OUT` and `DELIVERY_REVERSAL` are produced only by deliveries (`422` if sent here).
 - `quantityDelta` is signed: positive for opening, purchase and donation; negative for usage; any non-zero for adjustment.
+- `reason` (up to 255 characters) is required for `USAGE` and `ADJUSTMENT`, optional otherwise.
 - A `PURCHASE` requires `unitCost` and `paymentMethod`, and in the same transaction appends a `STOCK_PURCHASE` ledger row and updates the **weighted average cost**. Opening stock and donations cost 0.
 - A movement that would take stock below zero is `409` and saves nothing.
 - Assistants get quantities but no `averageCost`; they see `unitCost` only on `PURCHASE` rows they recorded.

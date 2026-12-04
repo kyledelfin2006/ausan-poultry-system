@@ -14,6 +14,8 @@ export default tseslint.config(
     plugins: { 'react-hooks': reactHooks },
     rules: {
       ...reactHooks.configs.recommended.rules,
+      // Choice cards nest the label text in spans (title and description); look a little deeper for it.
+      'jsx-a11y/label-has-associated-control': ['error', { depth: 4 }],
       // Clocks must be injectable in tests, matching the backend rule against bare now().
       'no-restricted-syntax': [
         'error',

@@ -22,3 +22,15 @@ export interface DemoStatus {
   enabled: boolean;
   accounts: DemoAccount[];
 }
+
+export type Product = Schemas['ProductView'];
+export type Branch = Schemas['BranchView'];
+export type SalesPackage = Schemas['PackageView'];
+export type ProductStock = Schemas['ProductStockView'];
+export type BranchStock = Schemas['BranchStockView'];
+export type Balance = Schemas['BalanceView'];
+export type Movement = Schemas['MovementView'];
+export type MovementType = NonNullable<Movement['type']>;
+export type RecordMovement = Schemas['RecordMovement'];
+export type PaymentMethod = NonNullable<RecordMovement['paymentMethod']>;
+export type MovementPage = Schemas['PagedModelMovementView'];

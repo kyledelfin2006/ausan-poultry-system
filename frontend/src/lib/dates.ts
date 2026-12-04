@@ -21,3 +21,17 @@ export function formatTime(instant: string | number): string {
 export function formatDateTime(instant: string | number): string {
   return dateTime.format(typeof instant === 'string' ? Date.parse(instant) : instant);
 }
+
+/** Adds whole days to a `yyyy-MM-dd` calendar date (no time zone involved: it is pure calendar arithmetic). */
+export function addDays(isoDay: string, days: number): string {
+  const [y, m, d] = isoDay.split('-').map(Number) as [number, number, number];
+  const shifted = new Date(Date.UTC(y, m - 1, d + days));
+  return shifted.toISOString().slice(0, 10);
+}
+
+const dayLabel = new Intl.DateTimeFormat('en-PH', { timeZone: 'UTC', dateStyle: 'medium' });
+
+/** A calendar date such as "Dec 4, 2026" from `yyyy-MM-dd`, without shifting it across time zones. */
+export function formatDay(isoDay: string): string {
+  return dayLabel.format(Date.parse(`${isoDay}T00:00:00Z`));
+}

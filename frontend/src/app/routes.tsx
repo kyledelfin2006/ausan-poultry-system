@@ -6,6 +6,10 @@ import { ChangePasswordPage } from '@/features/auth/ChangePasswordPage';
 import { LoginPage } from '@/features/auth/LoginPage';
 import { NotFoundPage, PlannedPage } from '@/features/placeholder/PlannedPage';
 import { SettingsPage } from '@/features/settings/SettingsPage';
+import { CatalogPage } from '@/features/catalog/CatalogPage';
+import { RecordMovementPage } from '@/features/stock/RecordMovementPage';
+import { StockHistoryPage } from '@/features/stock/StockHistoryPage';
+import { StockOverviewPage } from '@/features/stock/StockOverviewPage';
 import { RouteError } from './RouteError';
 
 export const routes: RouteObject[] = [
@@ -22,13 +26,13 @@ export const routes: RouteObject[] = [
           { path: 'deliveries', element: <PlannedPage title="Deliveries" phase={3} summary="Deliveries by status, with branch, customer and date filters." /> },
           { path: 'deliveries/new', element: <PlannedPage title="Create delivery" phase={3} summary="Pick a branch and packages, check stock, then save." /> },
           { path: 'deliveries/:id', element: <PlannedPage title="Delivery" phase={3} summary="The delivery's lines, timeline and actions." /> },
-          { path: 'stock', element: <PlannedPage title="Stock" phase={2} summary="Quantities per branch with low-stock flags." /> },
-          { path: 'stock/record', element: <PlannedPage title="Record stock movement" phase={2} summary="Record a purchase, donation or usage." /> },
-          { path: 'stock/history', element: <PlannedPage title="Stock history" phase={2} summary="Every stock movement, newest first." /> },
+          { path: 'stock', element: <StockOverviewPage /> },
+          { path: 'stock/record', element: <RecordMovementPage /> },
+          { path: 'stock/history', element: <StockHistoryPage /> },
           { path: 'finance', element: <PlannedPage title="Finance" phase={4} summary="The money ledger with date and type filters." /> },
           { path: 'finance/expense', element: <PlannedPage title="Record expense" phase={4} summary="Record money paid out." /> },
           { path: 'reports', element: <PlannedPage title="Reports" phase={5} summary="Sales, collections and profit for a period, with CSV downloads." /> },
-          { path: 'catalog', element: <PlannedPage title="Catalog" phase={2} summary="Products, packages and branches." /> },
+          { path: 'catalog', element: <CatalogPage /> },
           {
             path: 'users',
             element: (
