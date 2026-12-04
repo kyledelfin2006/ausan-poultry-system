@@ -65,7 +65,8 @@ class DemoModeTests {
         UserService users = mock(UserService.class);
         ObjectProvider<org.flywaydb.core.Flyway> flyway = mock(ObjectProvider.class);
         DataSource dataSource = mock(DataSource.class);
-        var service = new DemoDataService(mode(), users, List.of(), mock(TransactionTemplate.class), flyway, dataSource);
+        var service = new DemoDataService(mode(), users, List.of(), mock(TransactionTemplate.class), flyway, dataSource,
+                mock(org.springframework.jdbc.core.JdbcTemplate.class));
 
         assertThatThrownBy(service::seed).isInstanceOf(NotFoundException.class);
         assertThatThrownBy(service::reset).isInstanceOf(NotFoundException.class);

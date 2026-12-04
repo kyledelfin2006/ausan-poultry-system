@@ -17,6 +17,7 @@ import org.flywaydb.core.Flyway;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.ObjectProvider;
+import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.support.TransactionTemplate;
 
@@ -38,6 +39,7 @@ public class DemoDataService {
     private final TransactionTemplate transactions;
     private final ObjectProvider<Flyway> flyway;
     private final DataSource dataSource;
+    private final JdbcTemplate jdbc;
 
     /**
      * Creates the service.
@@ -48,15 +50,17 @@ public class DemoDataService {
      * @param transactions runs the whole seed as one transaction
      * @param flyway       drops and rebuilds the schema on reset
      * @param dataSource   holds the reset lock
+     * @param jdbc         reads and sets token versions around a reset
      */
     DemoDataService(DemoMode mode, UserService users, List<DemoSeedStep> steps, TransactionTemplate transactions,
-                    ObjectProvider<Flyway> flyway, DataSource dataSource) {
+                    ObjectProvider<Flyway> flyway, DataSource dataSource, JdbcTemplate jdbc) {
         this.mode = mode;
         this.users = users;
         this.steps = steps.stream().sorted(Comparator.comparingInt(DemoSeedStep::order)).toList();
         this.transactions = transactions;
         this.flyway = flyway;
         this.dataSource = dataSource;
+        this.jdbc = jdbc;
     }
 
     /**
@@ -66,18 +70,29 @@ public class DemoDataService {
      */
     public void seed() {
         requireEnabled();
+        seed(0);
+    }
+
+    /**
+     * Seeds with the given token version on every account.
+     *
+     * @param tokenVersion the version every seeded account starts at
+     */
+    private void seed(int tokenVersion) {
         transactions.executeWithoutResult(status -> {
             // Owner first so the owner is user id 1 after every reset.
             Actor owner = create(DemoMode.OWNER);
             Actor assistant = create(DemoMode.ASSISTANT);
             var accounts = new DemoAccounts(owner, assistant);
             steps.forEach(step -> step.seed(accounts));
+            // Recreated accounts reuse the old ids, so tokens are told apart by version instead (see reset()).
+            if (tokenVersion > 0) jdbc.update("update app_user set token_version = ?", tokenVersion);
         });
         log.info("Seeded demo data with {} module steps", steps.size());
     }
 
     /**
-     * Wipes every record and seeds the demo data again. Every existing session ends, because the users are recreated.
+     * Wipes every record and seeds the demo data again. Every existing session ends: the recreated accounts start at a token version above any token issued before.
      *
      * @throws NotFoundException  when demo mode is off (the endpoint behaves as if it did not exist)
      * @throws ConflictException  when another reset is already running
@@ -89,13 +104,15 @@ public class DemoDataService {
         try (Connection lock = dataSource.getConnection()) {
             if (!tryLock(lock)) throw new ConflictException("A demo reset is already running");
             try {
+                // Old tokens carry at most this version; the new accounts start above it, so every one is refused.
+                Integer highest = jdbc.queryForObject("select coalesce(max(token_version), 0) from app_user", Integer.class);
                 Flyway migrations = flyway.getObject();
                 migrations.clean();
                 migrations.migrate();
                 // Pooled connections may hold prepared statements planned against the dropped tables; replace them.
                 if (dataSource instanceof HikariDataSource hikari && hikari.getHikariPoolMXBean() != null)
                     hikari.getHikariPoolMXBean().softEvictConnections();
-                seed();
+                seed(highest == null ? 1 : highest + 1);
             } finally {
                 unlock(lock);
             }

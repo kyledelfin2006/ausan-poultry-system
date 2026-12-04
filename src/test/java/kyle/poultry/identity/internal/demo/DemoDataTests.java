@@ -81,6 +81,9 @@ class DemoDataTests {
 
         var reset = api.call("POST", "/api/demo/reset", owner, null);
         assertThat(reset.statusCode()).isEqualTo(200);
+        // Every session ends: tokens issued before the reset belong to the old accounts, even with the same ids.
+        assertThat(api.call("GET", "/api/auth/me", owner, null).statusCode()).isEqualTo(401);
+        assertThat(api.call("GET", "/api/auth/me", assistant, null).statusCode()).isEqualTo(401);
 
         assertThat(count("select count(*) from product where name = 'Heat lamp'")).isZero();
         assertThat(count("select count(*) from audit_log")).isLessThan(auditBefore);
