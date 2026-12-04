@@ -52,6 +52,9 @@ finance), `report` (read-only), `audit`, `shared`. One database, one deployable 
   and its ledger rows commit or roll back together. Reads are `readOnly`.
 - Who is acting (`Actor`: user id and role) is passed explicitly into service calls.
 
+Demo mode (`demo` profile) seeds documented accounts and sample data through each module's `DemoSeedStep` and lets the
+owner reset by rebuilding the schema; it refuses to run with `prod` ([decision 9](docs/architecture/decisions.md)).
+
 Read the relevant entry in [decisions.md](docs/architecture/decisions.md) before changing what it covers; to change a
 decision, replace its entry and say why. Deeper detail: [overview](docs/architecture/overview.md),
 [ledgers and concurrency](docs/architecture/ledger-and-concurrency.md), [key flows](docs/architecture/sequences.md).

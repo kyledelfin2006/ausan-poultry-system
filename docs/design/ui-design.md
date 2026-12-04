@@ -94,18 +94,18 @@ Light mode ships first; tokens make dark mode a later switch.
 | Reports | summary, series, profit, inventory value, CSV | all | summary and series (sales and collections) |
 | Catalog | products, packages, branches | edit | read |
 | Admin | users, audit trail | yes | hidden |
-| Account | profile, change password, sign out | yes | yes |
+| Settings | profile, change password, sign out; in demo mode, reset data to default | + reset (demo mode) | yes |
 
 - **Desktop (1024 px and up):** left sidebar, top bar with page title and the primary action.
 - **Phone:** bottom bar *Home, Deliveries, (+), Stock, More*; (+) offers delivery, purchase, expense. Tables become cards.
 - **Branch filter** sits on pages whose endpoint supports it (deliveries, stock). Finance and reports have no branch parameter, so no filter is shown there.
 
-Routes: `/login`, `/change-password`, `/`, `/deliveries`, `/deliveries/new`, `/deliveries/:id`, `/stock`, `/stock/record`, `/stock/history`, `/finance`, `/finance/expense`, `/reports`, `/catalog`, `/users`, `/audit`, `/account`.
+Routes: `/login`, `/change-password`, `/`, `/deliveries`, `/deliveries/new`, `/deliveries/:id`, `/stock`, `/stock/record`, `/stock/history`, `/finance`, `/finance/expense`, `/reports`, `/catalog`, `/users`, `/audit`, `/settings` (`/account` redirects there).
 
 ## 7. Key screens
 
 ### 7.1 Sign in
-Badge beside (phone: above) username and password. `401`: one generic message. `429`: disable and count down `Retry-After`. `mustChangePassword`: go to the password form and block everything else.
+Badge beside (phone: above) username and password. In demo mode a *Demo accounts* box lists the demo logins with a button that fills the form. `401`: one generic message. `429`: disable and count down `Retry-After`. `mustChangePassword`: go to the password form and block everything else.
 
 ### 7.2 Dashboard
 ```
@@ -131,7 +131,7 @@ Status tabs with counts; filters for branch, customer and dates; newest first, p
 Overview: product rows with a quantity per branch, total, low badge. Record movement: pick the type first, then only its fields; usage is typed as a positive number and sent negative. Adjustments require a reason. History is read-only. Average cost is owner only.
 
 ### 7.6 Finance, reports, catalog, admin
-Ledger: date and type filters, in/out shown by words and arrows from the entry type, reversals linked to originals, CSV button. Reports: period picker (max 366 days), figures kept separate and each explained in one line (sales, collected, cash movement, profit). Catalog: deactivate, never delete; package contents locked after creation. Users: temporary password flow. Audit: filterable, read-only.
+Ledger: date and type filters, in/out shown by words and arrows from the entry type, reversals linked to originals, CSV button. Reports: period picker (max 366 days), figures kept separate and each explained in one line (sales, collected, cash movement, profit). Catalog: deactivate, never delete; package contents locked after creation. Users: temporary password flow. Audit: filterable, read-only. Settings: profile, password, sign out; in demo mode (`GET /api/demo`) a *Demo data* section where the owner can *Reset data to default*: an outlined danger button, a confirmation naming everything that is deleted, the word RESET typed to enable it, then everyone is signed out. Assistants see that only the owner can reset; outside demo mode the section is absent. A *Demo data* pill in the top bar marks a demo server.
 
 ### 7.7 Every screen
 Loading skeletons; illustrated empty state with the next action; `VALIDATION_FAILED` mapped to fields; `detail` shown for `409`/`422`; request id on unexpected errors; buttons disabled while saving.
