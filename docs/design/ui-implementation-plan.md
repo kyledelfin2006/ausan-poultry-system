@@ -9,7 +9,7 @@ Start here when continuing this work in a new chat. It says where things stand a
 | Request so far | Design the UI and its scheme to fit the logo and common farm management systems; draft only |
 | [ui-design.md](ui-design.md) | Draft written: goals, logo use, colour tokens, type, navigation by role, screens, API gaps, open questions |
 | [ui-preview.html](ui-preview.html) | Sample dashboard with made-up data. Desktop rendering seen; logo was broken in the app's snapshot preview (relative path not confirmed in a real browser). Phone and dark mode untested |
-| User approval | **None yet.** Nothing in either draft is decided |
+| User approval | Product decisions 1, 2, 4, 5 and 6 confirmed (section 2). The look itself is not yet approved |
 | Frontend code | None |
 | Git | `docs/design/` is committed on `docs/ui-design-draft`, branched from `origin/main`; not pushed, no PR. Branch from `main` for UI work, after this one is merged |
 
@@ -17,18 +17,18 @@ Read before building: [AGENTS.md](../../AGENTS.md), [ui-design.md](ui-design.md)
 
 Where the preview differs from the design: it shows the full badge in the sidebar (design: hen-head mark) and loads its fonts from Google Fonts (the app self-hosts them).
 
-## 2. Decisions needed
+## 2. Decisions
 
-Defaults below are recommendations, not approvals.
+Decisions 1, 2, 4, 5 and 6 were confirmed by the owner on 2026-12-04. Decision 3 is still open.
 
-| # | Question | Recommended default | Needed before |
+| # | Question | Decision | Needed before |
 |---|---|---|---|
-| 1 | How is a delivery total shown before saving? The API has no quote endpoint and the guide forbids browser money arithmetic | Add a read-only quote endpoint | Phase 3 |
-| 2 | How is the UI served in production? | Build it into the Spring image: one origin, no CORS, fits the current one-image pull deploy. Needs public access to static files and a route fallback in the security config | Phase 1 |
-| 3 | Original vector logo file? | If none, redraw a simplified hen-head mark | Phase 0 |
-| 4 | Language | English only | Phase 1 |
-| 5 | Devices assistants use | Assume a small Android phone (360 px wide) | Phase 0 |
-| 6 | Printed customer delivery slip? | Yes, cost-free, printed from delivery detail | Phase 3 |
+| 1 | How is a delivery total shown before saving? The API has no quote endpoint and the guide forbids browser money arithmetic | **Decided:** add a read-only quote endpoint (backend PR with tests and an OpenAPI snapshot update) | Phase 3 |
+| 2 | How is the UI served in production? | **Decided:** build it into the Spring image: one origin, no CORS, fits the current one-image pull deploy. Needs public access to static files and a route fallback in the security config | Phase 1 |
+| 3 | Original vector logo file? | *Open.* If none, redraw a simplified hen-head mark | Phase 0 |
+| 4 | Language | **Decided:** English only | Phase 1 |
+| 5 | Devices assistants use | **Decided:** a small Android phone (360 px wide), plus desktop | Phase 0 |
+| 6 | Printed customer delivery slip? | **Decided:** yes, cost-free, printed from delivery detail | Phase 3 |
 
 ## 3. Fixed rules (from the backend)
 

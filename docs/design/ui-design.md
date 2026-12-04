@@ -174,6 +174,8 @@ Rules: token in `sessionStorage` or memory; UI driven by `capabilities` from `/a
 
 ## 10. Open questions for the owner
 
+Answered 2026-12-04: (1) add a quote endpoint, (3) English only, (4) a 360 px Android phone plus desktop, (5) yes, a cost-free slip, (6) inside the Spring image. Question 2 (vector logo) is still open. See [the plan's decisions](ui-implementation-plan.md#2-decisions).
+
 1. Is seeing the total only **after** saving acceptable? If not: add a quote endpoint (recommended), or allow display-only multiplication in the browser.
 2. Is there an original vector logo file?
 3. English only, or Filipino labels too?
