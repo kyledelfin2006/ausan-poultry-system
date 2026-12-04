@@ -28,7 +28,10 @@ import kyle.poultry.shared.error.ErrorCodes;
 final class ErrorResponses {
 
     /** Paths that need no token; everything else is secured. Mirrors the permit-all rule in the security config. */
-    static final Set<String> PUBLIC_PATHS = Set.of("/api/auth/login");
+    static final Set<String> PUBLIC_PATHS = Set.of("/api/auth/login", "/api/demo");
+
+    /** The one public path that checks credentials and is throttled. */
+    private static final String LOGIN_PATH = "/api/auth/login";
 
     /** Media type of every error body (RFC 9457). */
     private static final String PROBLEM_JSON = "application/problem+json";
@@ -42,6 +45,7 @@ final class ErrorResponses {
      */
     static final Map<String, Set<Integer>> BUSINESS_ERRORS = Map.ofEntries(
             Map.entry("POST /api/users", Set.of(409, 422)),   // 422: password rules
+            Map.entry("POST /api/demo/reset", Set.of(404, 409)),   // 404: demo mode off; 409: a reset is running
             Map.entry("PATCH /api/users/{id}", Set.of(422)),
             Map.entry("POST /api/users/{id}/password", Set.of(422)),   // password rules
             Map.entry("POST /api/auth/password", Set.of(422)),
@@ -116,8 +120,10 @@ final class ErrorResponses {
         if (PUBLIC_PATHS.contains(path)) {
             // An empty requirement list overrides the global one: no token needed here.
             operation.setSecurity(List.of());
-            responses.addApiResponse("401", problem("Wrong username or password (`UNAUTHENTICATED`)."));
-            responses.addApiResponse("429", throttled());
+            if (LOGIN_PATH.equals(path)) {
+                responses.addApiResponse("401", problem("Wrong username or password (`UNAUTHENTICATED`)."));
+                responses.addApiResponse("429", throttled());
+            }
         } else {
             responses.addApiResponse("401", empty("Missing, invalid, expired or revoked token. Empty body."));
             responses.addApiResponse("403", empty("Authenticated, but the role may not do this. Empty body."));

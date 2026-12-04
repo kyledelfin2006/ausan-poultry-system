@@ -80,7 +80,7 @@ final class RoleExtensions {
         openApi.getPaths().forEach((path, item) -> item.readOperationsMap().forEach((method, operation) -> {
             String key = method + " " + path;
             if (SERVICE_ENFORCED.containsKey(key)) operation.addExtension(EXTENSION, SERVICE_ENFORCED.get(key));
-            // The login endpoint is public: it has no role list at all.
+            // Public endpoints (login, demo status) have no role list at all.
             else if ((operation.getExtensions() == null || !operation.getExtensions().containsKey(EXTENSION))
                     && !ErrorResponses.PUBLIC_PATHS.contains(path)) operation.addExtension(EXTENSION, ANY);
             String note = PARTIAL_RULES.get(key);

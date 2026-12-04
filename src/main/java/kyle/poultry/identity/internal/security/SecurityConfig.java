@@ -15,6 +15,7 @@ import org.springframework.boot.context.properties.EnableConfigurationProperties
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.http.HttpHeaders;
+import org.springframework.http.HttpMethod;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.authentication.AnonymousAuthenticationToken;
 import org.springframework.security.core.annotation.AnnotationTemplateExpressionDefaults;
@@ -76,6 +77,9 @@ class SecurityConfig {
                         .addHeaderWriter(new StaticHeadersWriter("Permissions-Policy", "camera=(), microphone=(), geolocation=()")))
                 .authorizeHttpRequests(a -> a
                         .requestMatchers("/api/auth/login", "/actuator/health/**").permitAll()
+                        // Demo status is read by the sign-in page; it lists logins only when demo mode is on.
+                        .requestMatchers(HttpMethod.GET, "/api/demo").permitAll()
+                        .requestMatchers("/api/demo/reset").access(requiring(Capability.MANAGE_USERS))
                         // Metrics and other operational endpoints can reveal internals, so only the owner may read them.
                         .requestMatchers("/actuator/**").access(ownerWithoutPasswordChange())
                         // Wholly owner-only areas are also refused here, before the body is read, so an assistant
