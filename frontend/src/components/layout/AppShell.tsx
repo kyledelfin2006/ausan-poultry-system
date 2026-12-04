@@ -32,7 +32,8 @@ export function AppShell() {
       <RouteFocus />
 
       {/* Sidebar: tablet shows icons with short labels, desktop adds the wordmark and full labels. */}
-      <aside className="sticky top-0 hidden h-dvh flex-col bg-brand text-on-brand tablet:flex">
+      {/* The global focus ring is brand red, invisible on this red panel, so focus turns white inside it. */}
+      <aside className="sticky top-0 hidden h-dvh flex-col bg-brand text-on-brand tablet:flex [&_:focus-visible]:outline-white">
         <div className="flex items-center gap-2 px-3 py-4 desktop:px-4">
           <Mark className="size-10" />
           <span className="hidden font-heading text-xl font-bold desktop:inline">Ausan</span>

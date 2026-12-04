@@ -53,7 +53,7 @@ Sampled from the logo and rounded to a usable scale.
 | `text-muted` | `#6B5757` | `#BBA8A8` | labels |
 | `border` | `#E8DEDB` | `#3A2D2E` | dividers and card edges only (1.3:1, decorative) |
 | `border-strong` | `#8A7675` | `#7A6A6B` | input, select and checkbox edges (4.3:1 and 3.3:1, meets WCAG 1.4.11's 3:1) |
-| `focus` | `#9B010B` | `#FF8A8F` | 2 px focus ring with 2 px offset (8.2:1 on `bg`) |
+| `focus` | `#9B010B` | `#FF8A8F` | 2 px focus ring with 2 px offset (8.2:1 on `bg`); white on `brand` surfaces such as the sidebar, where red would vanish |
 
 On `brand`, text is white in light mode and `#171112` in dark mode. Measured pairs (WCAG 2.2): `text-muted` on `bg` 6.3:1, `brand` on `bg` 8.2:1, white on `brand` 8.7:1, dark `text-muted` on dark `surface` 7.5:1, `accent` bar on `brand` 5.1:1. `accent` on white is only 1.7:1, so it is never text, a focus ring or the only indicator on a light surface. `border` fails 3:1 and is never the only edge of a control.
 
