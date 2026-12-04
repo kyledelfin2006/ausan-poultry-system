@@ -27,7 +27,7 @@ Decisions 1, 2, 4, 5 and 6 were confirmed by the owner on 2026-12-04. Decision 3
 | # | Question | Decision | Needed before |
 |---|---|---|---|
 | 1 | How is a delivery total shown before saving? The API has no quote endpoint and the guide forbids browser money arithmetic | **Decided:** add a read-only quote endpoint (backend PR with tests and an OpenAPI snapshot update) | Phase 3 |
-| 2 | How is the UI served in production? | **Decided:** build it into the Spring image: one origin, no CORS, fits the current one-image pull deploy. Needs public access to static files and a route fallback in the security config | Phase 1 |
+| 2 | How is the UI served in production? | **Decided and built** ([decision 10](../architecture/decisions.md)): build it into the Spring image: one origin, no CORS, fits the current one-image pull deploy. Needs public access to static files and a route fallback in the security config | Phase 1 |
 | 3 | Original vector logo file? | *Open.* If none, redraw a simplified hen-head mark | Phase 0 |
 | 4 | Language | **Decided:** English only | Phase 1 |
 | 5 | Devices assistants use | **Decided:** a small Android phone (360 px wide), plus desktop | Phase 0 |

@@ -47,6 +47,7 @@ Identity is trusted only at the converter: signature and expiry, **then** a data
 | Clickjacking, sniffing | CSP `default-src 'none'; frame-ancestors 'none'`, `X-Frame-Options: DENY`, `nosniff`, `Referrer-Policy: no-referrer`, `Cache-Control: no-store`, HSTS on HTTPS | `SecurityHeadersAndCorsTests` |
 | Assistant doing owner actions | `@RequiresCapability` everywhere; the matrix test fails if an endpoint has no declared access | `SecurityMatrixTests`, `CapabilityTests` |
 | Removing the last owner | Services refuse to deactivate or demote the last active owner, or the caller themselves | `UserAdministrationTests` |
+| UI pages exposing more than the UI | Only GET/HEAD on non-server paths are public, and they return static files or `index.html`; `/api`, `/actuator`, `/v3`, `/error` keep their rules. UI pages get a same-origin CSP (no inline scripts, no framing); API responses keep `default-src 'none'` | `UiServingTests`, `SecurityMatrixTests` |
 | Demo data or reset reaching a real database | Demo seeding and `POST /api/demo/reset` run only under the `demo` profile; the app refuses to start with `demo` and `prod` together; Flyway `clean` is enabled only in `application-demo.yaml`; reset is owner-only and 404 outside demo mode. Demo passwords are public by design, so a demo server holds no real data | `DemoModeTests`, `DemoDataTests`, `SecurityMatrixTests` |
 | Exposed operational endpoints | `/actuator/**` is owner-only except health; production exposes only `health` and `info` | `SecurityHeadersAndCorsTests` |
 

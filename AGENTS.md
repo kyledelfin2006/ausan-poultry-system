@@ -52,6 +52,9 @@ finance), `report` (read-only), `audit`, `shared`. One database, one deployable 
   and its ledger rows commit or roll back together. Reads are `readOnly`.
 - Who is acting (`Actor`: user id and role) is passed explicitly into service calls.
 
+The Docker image is the whole application: a Node stage builds `frontend/`, and Spring Boot serves it at `/` next to
+`/api` ([decision 10](docs/architecture/decisions.md)); `shared.web.UiPaths` decides which paths are UI.
+
 Demo mode (`demo` profile) seeds documented accounts and sample data through each module's `DemoSeedStep` and lets the
 owner reset by rebuilding the schema; it refuses to run with `prod` ([decision 9](docs/architecture/decisions.md)).
 
