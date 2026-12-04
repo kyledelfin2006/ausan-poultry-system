@@ -1,0 +1,78 @@
+/*
+ * Design tokens from docs/design/ui-design.md section 4 and docs/design/ui-components.md section 1.
+ * Change a value here and in those docs together.
+ */
+@import 'tailwindcss';
+
+@theme {
+  --color-brand: #9b010b;
+  --color-brand-hover: #7a0008;
+  --color-brand-bright: #e60012;
+  --color-on-brand: #ffffff;
+  --color-accent: #fbbc05;
+  --color-bg: #faf7f5;
+  --color-surface: #ffffff;
+  --color-text: #2b1b1b;
+  --color-muted: #6b5757;
+  --color-border: #e8dedb;
+  --color-border-strong: #8a7675;
+  --color-focus: #9b010b;
+
+  /* Status pairs: text on background, always shown with an icon and a word. */
+  --color-active-fg: #1d5a99;
+  --color-active-bg: #e8f1fb;
+  --color-done-fg: #1b6e3c;
+  --color-done-bg: #e7f4ec;
+  --color-low-fg: #7a4f00;
+  --color-low-bg: #fff3d1;
+  --color-cancelled-fg: #52484a;
+  --color-cancelled-bg: #efebea;
+  --color-returned-fg: #6d3a9c;
+  --color-returned-bg: #f1e9f8;
+  --color-error-fg: #9b010b;
+  --color-error-bg: #fdecec;
+
+  --font-sans: 'Inter', Roboto, 'Open Sans', system-ui, sans-serif;
+  --font-heading: 'IBM Plex Sans', 'Inter', Roboto, 'Open Sans', system-ui, sans-serif;
+
+  --radius-control: 8px;
+  --radius-card: 12px;
+
+  --shadow-card: 0 1px 3px #0000000d;
+  --shadow-menu: 0 4px 16px #00000014;
+  --shadow-dialog: 0 12px 32px #0000001f;
+
+  --breakpoint-tablet: 768px;
+  --breakpoint-desktop: 1024px;
+}
+
+@layer base {
+  html {
+    background: var(--color-bg);
+    color: var(--color-text);
+    font-family: var(--font-sans);
+    font-size: 16px;
+    line-height: 1.45;
+    -webkit-text-size-adjust: 100%;
+  }
+  h1, h2, h3 {
+    font-family: var(--font-heading);
+    font-weight: 700;
+    line-height: 1.2;
+  }
+  /* One visible focus style everywhere: 2 px ring, 2 px offset, never removed. */
+  :focus-visible {
+    outline: 2px solid var(--color-focus);
+    outline-offset: 2px;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after {
+      animation-duration: 0.01ms !important;
+      transition-duration: 0.01ms !important;
+    }
+  }
+}
+
+@utility tabular {
+  font-variant-numeric: tabular-nums;
+}
