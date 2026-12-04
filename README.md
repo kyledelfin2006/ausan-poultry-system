@@ -10,11 +10,17 @@
   <img alt="CD: image publish, pull-based deploy" src="https://img.shields.io/badge/CD-pull--based-lightgrey?logo=github">
   <img alt="Java 25" src="https://img.shields.io/badge/Java-25-ED8B00?logo=openjdk&logoColor=white">
   <img alt="Spring Boot 4.1.2" src="https://img.shields.io/badge/Spring%20Boot-4.1.2-6DB33F?logo=springboot&logoColor=white">
-  <img alt="React: planned" src="https://img.shields.io/badge/React-planned-lightgrey?logo=react&logoColor=white">
-  <img alt="TypeScript: planned" src="https://img.shields.io/badge/TypeScript-planned-lightgrey?logo=typescript&logoColor=white">
+  <img alt="React 19: foundation built" src="https://img.shields.io/badge/React-19%20foundation-61DAFB?logo=react&logoColor=black">
+  <img alt="TypeScript" src="https://img.shields.io/badge/TypeScript-5.9-3178C6?logo=typescript&logoColor=white">
   <img alt="PostgreSQL 17" src="https://img.shields.io/badge/PostgreSQL-17-4169E1?logo=postgresql&logoColor=white">
   <img alt="Docker" src="https://img.shields.io/badge/Docker-Containerized-2496ED?logo=docker&logoColor=white">
 </p>
+
+<p align="center">
+  <img src="assets/readme/ausan-demo.gif" alt="Ausan in demo mode: sign in with a demo account, the app frame, Settings, and resetting the demo data" width="860">
+</p>
+
+> **Try Ausan:** run it in [demo mode](#demo-accounts) and sign in with the public demo accounts below. It seeds stock at both branches, deliveries in every state and a low-stock alert, and the owner can reset everything from **Settings**. No public instance is deployed yet; run it locally with the [Quick Start](#quick-start).
 
 > **Naming.** The official name of the system is **Ausan Poultry System**; the repository is `ausan-poultry-system`. The Maven artifact (`poultry`) and Java package (`kyle.poultry`) are technical identifiers and keep their names.
 
@@ -42,8 +48,11 @@ Before the system, stock, deliveries and money lived in paper logs, notepads and
 - [Features](#features)
 - [Architecture](#architecture)
 - [Engineering problems solved](#engineering-problems-solved)
-- [Demo Accounts](#demo-accounts)
 - [Quick Start](#quick-start)
+  - [Run with demo data](#run-with-demo-data)
+- [Demo Accounts](#demo-accounts)
+  - [What the demo data contains](#what-the-demo-data-contains)
+  - [Reset data to default](#reset-data-to-default)
 - [Configuration & Secrets Management](#configuration--secrets-management)
   - [Environment Variables](#environment-variables)
   - [CI/CD Secrets](#cicd-secrets)
@@ -110,10 +119,6 @@ Full detail: [architecture overview](docs/architecture/overview.md), [data model
 - **Immediate session revocation.** Tokens are stateless, but the user is re-checked on every request, so deactivating a user or logging out ends their sessions at once.
 - **A contract the frontend can trust.** The OpenAPI spec is generated from the code and compared with the committed copy by a snapshot test, and error codes are stable and tested.
 
-## Demo Accounts
-
-There are **no seeded demo accounts** and no demo data. The first OWNER is created from environment variables when the user table is empty (see [Configuration](#configuration--secrets-management)); that owner creates ASSISTANT accounts through `POST /api/users`. For local development, use the throw-away values shown in [Installation](#installation).
-
 ## Quick Start
 
 ### Prerequisites
@@ -145,6 +150,20 @@ bash: `export` the same three variables, then `./mvnw spring-boot:run`.
 
 The API is then on <http://localhost:8080>. Log in and call it as shown in the [integration guide](docs/api/integration-guide.md).
 
+### Run with demo data
+
+Start a throw-away database (it is deleted when stopped), then the app in demo mode. It seeds the [demo accounts](#demo-accounts) on first start; the dev `compose.yaml` volume is left alone.
+
+```powershell
+docker run --rm -d --name ausan-demo-db -e POSTGRES_DB=poultry -e POSTGRES_USER=poultry -e POSTGRES_PASSWORD=poultry -p 127.0.0.1:55432:5432 postgres:17
+
+$env:APP_SECURITY_JWT_SECRET = [Convert]::ToBase64String([Security.Cryptography.RandomNumberGenerator]::GetBytes(48))
+$env:SPRING_PROFILES_ACTIVE = "demo"
+./mvnw spring-boot:run "-Dspring-boot.run.arguments=--spring.docker.compose.enabled=false --spring.datasource.url=jdbc:postgresql://127.0.0.1:55432/poultry --spring.datasource.username=poultry --spring.datasource.password=poultry"
+```
+
+Then start the frontend (next section) and sign in at <http://localhost:5173>. Stop with `Ctrl+C` and `docker stop ausan-demo-db`.
+
 ### Frontend (development)
 
 Needs Node.js 22 or later. With the backend running on :8080, Vite proxies `/api` so the browser sees one origin:
@@ -159,6 +178,29 @@ npm run api:types  # regenerate src/api/schema.d.ts after docs/api/openapi.json 
 ```
 
 Design rules: [docs/design/](docs/design/ui-design.md).
+
+## Demo Accounts
+
+These **public demo accounts** exist only when the server runs with the `demo` profile, and they use synthetic data. Their passwords are published on purpose: never reuse them, and never run demo mode against a database you want to keep. Normal and production runs have no seeded accounts; the first owner comes from the bootstrap variables (see [Configuration](#configuration--secrets-management)).
+
+| Role | Username | Password | Can do | Seed method |
+| --- | --- | --- | --- | --- |
+| `OWNER` | `owner` | `demo-owner-pass` | Everything, including cost, profit, users and **Reset data to default** | [Run with demo data](#run-with-demo-data): seeded on first start |
+| `ASSISTANT` | `assistant` | `demo-assistant-pass` | Record purchases, deliveries and expenses; no cost, profit or owner actions | Same run, seeded together with the owner |
+
+The sign-in page lists both accounts with a **Use owner** / **Use assistant** button that fills the form (frame 1 of the GIF above).
+
+### What the demo data contains
+
+Every record is created through the normal services, so stock, weighted average cost and both ledgers are consistent:
+
+- Purchases at Branch 1 and Branch 2 (chickens, cages, nipples, feeders, feed), plus a water-jug purchase by the assistant.
+- Five deliveries covering every state: two done, one on the road, one cancelled with the full payment still held, and one returned with a partial refund (₱130,000.00 still held in total).
+- Two expenses (weekly wages, truck fuel) and a water-jug reorder level above its balance, so the low-stock alert shows.
+
+### Reset data to default
+
+Signed in as the demo owner, open **Settings > Demo data > Reset data to default** and type `RESET` to confirm. The server drops and rebuilds the whole schema with Flyway, seeds the defaults again and signs everyone out (`POST /api/demo/reset`). Assistants cannot reset. Outside demo mode the section is hidden and the endpoint answers 404, and the app refuses to start with `demo` and `prod` together. Details: [operations](docs/operations.md#7a-demo-mode-never-on-a-production-database), [decision 9](docs/architecture/decisions.md).
 
 ## Configuration & Secrets Management
 
