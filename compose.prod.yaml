@@ -21,6 +21,8 @@ services:
     # No published port: only the app (same compose network) can reach the database.
 
   app:
+    # Published by CI on every commit to main. scripts/deploy.ps1 pulls this tag; "build: ." still works for a local build.
+    image: ${APP_IMAGE:-ghcr.io/kyledelfin2006/ausan-poultry-system:main}
     build: .
     restart: unless-stopped
     depends_on:

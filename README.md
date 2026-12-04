@@ -7,7 +7,7 @@
 <!-- Badges: CI, CD, Java, Spring Boot, React, TypeScript, PostgreSQL, Docker -->
 <p align="center">
   <a href="https://github.com/kyledelfin2006/ausan-poultry-system/actions/workflows/ci.yml"><img alt="CI" src="https://img.shields.io/github/actions/workflow/status/kyledelfin2006/ausan-poultry-system/ci.yml?branch=main&label=CI&logo=github"></a>
-  <img alt="CD: manual deploy" src="https://img.shields.io/badge/CD-manual-lightgrey?logo=github">
+  <img alt="CD: image publish, pull-based deploy" src="https://img.shields.io/badge/CD-pull--based-lightgrey?logo=github">
   <img alt="Java 25" src="https://img.shields.io/badge/Java-25-ED8B00?logo=openjdk&logoColor=white">
   <img alt="Spring Boot 4.1.2" src="https://img.shields.io/badge/Spring%20Boot-4.1.2-6DB33F?logo=springboot&logoColor=white">
   <img alt="React: planned" src="https://img.shields.io/badge/React-planned-lightgrey?logo=react&logoColor=white">
@@ -163,7 +163,7 @@ All production settings come from a `.env` file (template: [.env.example](.env.e
 
 ### CI/CD Secrets
 
-The CI workflow needs **no secrets**: it reads the repository (`permissions: contents: read`), runs tests against a Testcontainers PostgreSQL, and scans Maven dependencies for known vulnerabilities. There is no CD workflow yet, so no deployment credentials exist in GitHub.
+The test jobs need **no secrets**: they read the repository (`permissions: contents: read`), run tests against a Testcontainers PostgreSQL, and scan Maven dependencies. The `publish-image` job uses the built-in `GITHUB_TOKEN` with `packages: write` on `main` only, so no personal token is stored in GitHub. No deployment credential exists in GitHub; the deploy host uses its own registry login (see [docs/operations.md](docs/operations.md#2a-automatic-deploy-from-the-published-image)).
 
 ### Security Policy
 
@@ -287,13 +287,18 @@ flowchart LR
     integration["integration-test<br/>PostgreSQL tests, combined coverage gate"]
     scan["security-scan<br/>Trivy on production Maven dependencies"]
     results["Coverage summary and artifacts"]
+    publish["publish-image (main only)<br/>Image pushed to GHCR, tagged main and commit SHA"]
+    host["Deploy host (Docker Desktop)<br/>scripts/deploy.ps1 pulls, backs up, deploys, rolls back"]
     event --> unit
     event --> scan
     unit -->|unit coverage artifact| integration
     integration --> results
+    integration -->|all gates pass| publish
+    scan -->|all gates pass| publish
+    publish -.->|scheduled pull| host
 ```
 
-Continuous **integration** only. There is no automated delivery or deployment stage.
+Continuous **integration** and **delivery**: every gate must pass before an image is published. The deploy host pulls the image on a schedule, so no GitHub runner or deploy credential needs access to the machine. See [docs/operations.md](docs/operations.md#2-upgrade).
 
 ### Workflow Breakdown
 
@@ -304,6 +309,7 @@ Continuous **integration** only. There is no automated delivery or deployment st
 | `unit-test` | Java 25 (Temurin) with Maven cache; untagged unit and ArchUnit tests, then Javadoc lint; uploads unit JaCoCo data for the coverage gate and Surefire reports on failure |
 | `integration-test` | Waits for `unit-test`, runs only `@Tag("integration")` PostgreSQL tests, merges both jobs' JaCoCo data, enforces the existing coverage floors, publishes the coverage table and report |
 | `security-scan` | Runs independently; Trivy scans Maven compile/runtime dependencies, including transitives, and fails on HIGH or CRITICAL known vulnerabilities |
+| `publish-image` | Only on push to `main`, after the three jobs above pass; builds the `Dockerfile` and pushes `ghcr.io/kyledelfin2006/ausan-poultry-system` with tags `main` and the full commit SHA. The only job with `packages: write` |
 
 Triggers: every pull request and every push to `main`; a newer push to the same pull request cancels the older run, and runs on `main` are never cancelled. The gates (tests, JaCoCo floors of 85 % line and 75 % branch, ArchUnit rules, Javadoc lint, enforcer, migrations, OpenAPI snapshot, Trivy scan) are listed in [docs/testing.md](docs/testing.md#1-gates).
 
@@ -314,7 +320,7 @@ Triggers: every pull request and every push to `main`; a newer push to the same 
 | Development | `./mvnw spring-boot:run` with the `compose.yaml` PostgreSQL |
 | Production | `compose.prod.yaml` on a host you control, settings from `.env` |
 
-Deployment is manual: clone, create `.env` from `.env.example`, run `docker compose -f compose.prod.yaml --env-file .env up -d --build`. Flyway applies pending migrations on start. To upgrade, back up (`./scripts/backup.sh`), pull and rerun the same command. Migrations are forward-only, so rolling back across one means restoring the backup. Full steps, backups, restore drill and troubleshooting: [docs/operations.md](docs/operations.md).
+The first deployment is manual: clone, create `.env` from `.env.example`, run `docker compose -f compose.prod.yaml --env-file .env up -d --build`. Flyway applies pending migrations on start. After that, a Windows scheduled task runs `scripts/deploy.ps1` every few minutes. It pulls the image CI published, backs up the database, starts the new app, and rolls back if the healthcheck fails. Migrations are forward-only, so rolling back across one means restoring the backup. Setup of the task, the backup and restore steps, and troubleshooting: [docs/operations.md](docs/operations.md).
 
 ## Testing
 
@@ -369,9 +375,10 @@ Code documentation standard:
 | Reports, dashboard, series, CSV exports | built, tested |
 | User administration, login throttling, logout, audit trail, metrics | built, tested |
 | Quality gates, production packaging, backups, CI | built |
+| Image publish to GHCR on `main` (`publish-image`) | built, first run pending |
+| Pull-based deploy with backup and rollback (`scripts/deploy.ps1`) | built, not yet run end to end |
 | API contract (OpenAPI, stable error codes, frontend docs) | built |
 | Frontend (React + Vite + TypeScript) | **not started** |
-| Automated deployment (CD) | not started |
 
 ## License
 
