@@ -171,7 +171,7 @@ Workable for a small shop, with caveats:
 
 ## 7a. Demo mode (never on a production database)
 
-For demos, training and UI work, start the app with the `demo` profile against an **empty, throw-away** database:
+For demos, training and UI work, `./scripts/run-demo.ps1` starts a throw-away database, the backend in demo mode and the frontend; after `./scripts/run-demo.ps1 -Prepare` once online it runs fully offline (README, *Run offline*). By hand, start the app with the `demo` profile against an **empty, throw-away** database:
 
 ```powershell
 $env:SPRING_PROFILES_ACTIVE = "demo"
