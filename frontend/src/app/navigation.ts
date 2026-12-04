@@ -32,7 +32,7 @@ export const accountNav: NavItem = { to: '/settings', label: 'Settings', icon: S
 /** The (+) quick actions: the daily jobs, reachable from anywhere (ui-design.md §1). */
 export const quickActions: NavItem[] = [
   { to: '/deliveries/new', label: 'Create delivery', icon: Truck },
-  { to: '/stock/record', label: 'Record purchase', icon: ShoppingCart },
+  { to: '/stock/record?type=PURCHASE', label: 'Record purchase', icon: ShoppingCart },
   { to: '/finance/expense', label: 'Record expense', icon: Receipt },
 ];
 

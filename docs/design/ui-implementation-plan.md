@@ -11,8 +11,9 @@ Start here when continuing this work in a new chat. It says where things stand a
 | [ui-preview.html](ui-preview.html) | Sample dashboard with made-up data. Desktop rendering seen; logo was broken in the app's snapshot preview (relative path not confirmed in a real browser). Phone and dark mode untested |
 | User approval | Product decisions 1, 2, 4, 5 and 6 confirmed (section 2). The look itself is not yet approved |
 | Frontend code | Phase 1 built in `frontend/` on branch `feat/ui-foundation` (committed 2026-12-04, not pushed): scaffold, tokens, self-hosted fonts, API client, sign-in with 429 countdown, forced password change, account page, capability guards, sidebar / bottom bar shell, banners, CI job, 26 tests. Other routes show a "Not built yet" page naming their phase |
-| Phase 0 assets | Done except approval: hen-head mark redrawn as SVG (`frontend/public/brand/mark.svg`, one-colour `mark-mono.svg`), badge WebP 256/512, icons 32/180/192/512 (`npm run brand:icons`). Inter and IBM Plex Sans load their `₱` face. Component and state spec: [ui-components.md](ui-components.md) |
+| Phase 0 assets | Done: the owner's small icon (`assets/ausan-poultry-system-small-icon.png`, 1254 px) replaced the drawn hen-head mark on 2026-12-05. `npm run brand:icons` renders from it the UI mark (`mark-64/128.webp`), a one-colour mask (`mark-mono.png`) and icons 32/180/192/512; badge WebP 256/512. Inter and IBM Plex Sans load their `₱` face. Component and state spec: [ui-components.md](ui-components.md) |
 | Demo mode | Seeded demo accounts and sample data under the `demo` profile; sign-in lists the demo logins; Settings has the owner-only *Reset data to default*. Verified end to end against the real backend on 2026-12-04 ([decision 9](../architecture/decisions.md)) |
+| Phase 2 (stock) | Built on branch `feat/ui-stock` (2026-12-05): catalog (read-only tabs), stock overview with per-branch quantities, low flags and owner-only average cost, record movement (type first; assistants get purchase, donation and usage only; usage sent negative; balance preview), and paged movement history. Shared `DataTable` (table on tablet and up, cards on phones), `Pagination`, `Tabs`, `SelectField`, `ChoiceCards`. Reorder-level editing stays in phase 6 |
 | Not yet verified | A real phone |
 | Git | `docs/design/` is committed on `docs/ui-design-draft`, branched from `origin/main`; not pushed, no PR. Branch from `main` for UI work, after this one is merged |
 
@@ -22,13 +23,13 @@ Where the preview differs from the design: it shows the full badge in the sideba
 
 ## 2. Decisions
 
-Decisions 1, 2, 4, 5 and 6 were confirmed by the owner on 2026-12-04. Decision 3 is still open.
+Decisions 1, 2, 4, 5 and 6 were confirmed by the owner on 2026-12-04; decision 3 was answered with a raster icon on 2026-12-05.
 
 | # | Question | Decision | Needed before |
 |---|---|---|---|
 | 1 | How is a delivery total shown before saving? The API has no quote endpoint and the guide forbids browser money arithmetic | **Decided:** add a read-only quote endpoint (backend PR with tests and an OpenAPI snapshot update) | Phase 3 |
 | 2 | How is the UI served in production? | **Decided and built** ([decision 10](../architecture/decisions.md)): build it into the Spring image: one origin, no CORS, fits the current one-image pull deploy. Needs public access to static files and a route fallback in the security config | Phase 1 |
-| 3 | Original vector logo file? | *Open.* If none, redraw a simplified hen-head mark | Phase 0 |
+| 3 | Original vector logo file? | **Answered with a raster:** the owner supplied the small icon as a 1254 px PNG, which covers every size the UI uses. A vector file is still welcome for print | Phase 0 |
 | 4 | Language | **Decided:** English only | Phase 1 |
 | 5 | Devices assistants use | **Decided:** a small Android phone (360 px wide), plus desktop | Phase 0 |
 | 6 | Printed customer delivery slip? | **Decided:** yes, cost-free, printed from delivery detail | Phase 3 |

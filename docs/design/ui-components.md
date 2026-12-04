@@ -44,6 +44,8 @@ line of help text says why. Touch targets are at least 44 x 44 px.
 | `Tabs` | | Arrow keys move between tabs; selected tab has `aria-selected`. Status tabs show counts. |
 | `Dialog` / `ConfirmDialog` | default, destructive | Focus trapped, Escape closes (except while busy), focus returns to the opener. Destructive confirm names the effect in the title and button ("Cancel delivery", not "OK"). |
 | `Toast` | success, error | `role="status"` (success) or `role="alert"` (error); 5 s for success, errors stay until closed. Never the only place a form error appears. |
+| `ChoiceCards` | | A required choice that decides which fields follow (stock movement type): a native radio group drawn as cards with a title and one line each; selected shows a brand border and a filled radio. |
+| `CheckboxField` | | Native checkbox with its label inside a 44 px target; used for filters such as *Low stock only*, kept in the address. |
 | `StatTile` | default, owner-only | Label, large figure, optional link to the filtered list. |
 | `PageHeader` | | One `h1` per page; primary action on the right (desktop) or in the (+) menu (phone). |
 | `Skeleton` | line, tile, table | Shape of the content it replaces; `aria-busy` on the region, one hidden "Loading" text. Shown after 300 ms so fast loads do not flash. |

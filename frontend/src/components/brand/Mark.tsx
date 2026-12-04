@@ -1,25 +1,22 @@
-/** Brand marks (ui-design.md §3): the hen-head mark for small places, the full badge only at 96 px and up. */
+/** Brand marks (ui-design.md §3): the owner's small icon for small places, the full badge only at 96 px and up. */
 import { cn } from '@/lib/cn';
 
-/** Hen-head mark. `mono` inherits the text colour (empty states, print); decorative unless labelled. */
+/**
+ * The small Ausan icon (hen and coop). `mono` is a one-colour version that takes the surrounding text colour through
+ * a CSS mask (empty states, print); decorative unless labelled. Images come from `npm run brand:icons`.
+ */
 export function Mark({ mono = false, className, label }: { mono?: boolean; className?: string; label?: string }) {
   if (mono) {
-    // Inline so currentColor follows the surrounding text colour.
     return (
-      <svg viewBox="0 0 64 64" className={cn('size-8', className)} role={label ? 'img' : undefined} aria-label={label} aria-hidden={label ? undefined : true}>
-        <g fill="currentColor">
-          <circle cx="23" cy="21" r="6.5" />
-          <circle cx="31.5" cy="15.5" r="7" />
-          <circle cx="40" cy="20" r="6.5" />
-          <path d="M47.5 33 L58 37.5 L47.5 41.5 Z" />
-          <ellipse cx="46.5" cy="46" rx="3.6" ry="5.2" />
-        </g>
-        <path d="M17 62 C14 46 18 28 32 26.5 C44 25.5 49.5 33 47.8 43 C47 50 44 56 44 62" fill="none" stroke="currentColor" strokeWidth="3" strokeLinejoin="round" />
-        <path d="M34.5 34 q3.2 -3.4 6.4 0" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" />
-      </svg>
+      <span
+        role={label ? 'img' : undefined}
+        aria-label={label}
+        aria-hidden={label ? undefined : true}
+        className={cn('inline-block size-8 bg-current [mask-image:url(/brand/mark-mono.png)] [mask-size:contain] [mask-repeat:no-repeat] [mask-position:center]', className)}
+      />
     );
   }
-  return <img src="/brand/mark.svg" alt={label ?? ''} className={cn('size-8', className)} />;
+  return <img src="/brand/mark-64.webp" srcSet="/brand/mark-64.webp 1x, /brand/mark-128.webp 2x" alt={label ?? ''} className={cn('size-8', className)} />;
 }
 
 /** Full Ausan badge, for sign-in and printed headers only. */

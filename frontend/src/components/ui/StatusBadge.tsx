@@ -17,7 +17,7 @@ const styles: Record<StatusTone, { className: string; icon: LucideIcon }> = {
 export function StatusBadge({ tone, children }: { tone: StatusTone; children: string }) {
   const { className, icon: Icon } = styles[tone];
   return (
-    <span className={cn('inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-sm font-semibold', className)}>
+    <span className={cn('inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-sm font-semibold whitespace-nowrap', className)}>
       <Icon aria-hidden className="size-4" />
       {children}
     </span>

@@ -30,12 +30,12 @@ Logo: [`assets/ausan-poultry-system-logo.png`](../../assets/ausan-poultry-system
 | Place | Use |
 |---|---|
 | Sign in | Full badge, large, on a warm off-white panel |
-| Desktop sidebar (top) | Hen head mark + "Ausan" wordmark |
-| Mobile top bar, favicon, install icon | Hen head mark only |
+| Desktop sidebar (top) | Small icon ([`assets/ausan-poultry-system-small-icon.png`](../../assets/ausan-poultry-system-small-icon.png): hen and coop on the red disc) + "Ausan" wordmark |
+| Mobile top bar, favicon, install icon | Small icon only |
 | Printed receipt, report header | Full badge, small |
 | Empty states, loading | Single-colour truck (deliveries), egg (stock), coop (general) |
 
-**Assets still to make** (the badge is unreadable below about 96 px): an SVG redraw or the original vector file, a simplified hen-head mark, a one-colour version, WebP copies at 256 and 512 px, and favicon/PWA icons (32, 180, 192, 512). Do not ship the 4096 px PNG to browsers. Keep clear space around the badge; do not recolour, stretch or crop it.
+**Assets.** Browsers never get the large originals. `npm run brand:icons` (in `frontend/`) renders from the small icon: the UI mark at 64 and 128 px (WebP), a one-colour mask for empty states (`mark-mono.png`, coloured by CSS), the favicon (32) and app icons (180 with a white background for iOS, 192, 512). The full badge is shipped as WebP at 256 and 512 px. Keep clear space around both; do not recolour, stretch or crop them.
 
 ## 4. Colour scheme
 
