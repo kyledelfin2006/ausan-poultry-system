@@ -1,9 +1,10 @@
 /**
  * Button per ui-components.md §3: four variants, busy state with spinner, 44 px touch target.
  *
- * Interaction states: hover deepens the fill (solid buttons also lift with a soft shadow); pressed sinks 1 px with an
- * inner shadow and a deeper fill, so the press is felt as well as seen; focus is the global 2 px ring; disabled and
- * busy never react. Movement is skipped under prefers-reduced-motion (the colour change remains).
+ * Interaction states (design-skills interaction-design state table): hover deepens the fill (solid buttons also lift
+ * with a soft shadow); pressed is a depressed appearance with a scale reduction: 97 % in 100 ms with an inner shadow
+ * and a deeper fill, released in 150 ms; focus is the global 2 px ring; disabled is 40 % opacity with no pointer
+ * events; busy never reacts. Under prefers-reduced-motion there is no scaling, and the fill and shadow still show it.
  */
 import type { ButtonHTMLAttributes, ReactNode } from 'react';
 import { cva, type VariantProps } from 'class-variance-authority';
@@ -13,10 +14,10 @@ import { cn } from '@/lib/cn';
 export const buttonStyles = cva(
   [
     'group inline-flex min-h-11 select-none items-center justify-center gap-2 rounded-[var(--radius-control)] px-4 font-semibold whitespace-nowrap',
-    'transition-[color,background-color,box-shadow,transform] duration-150 ease-out',
-    // Pressed: sink by one pixel with an inner shadow (100 ms in, so it feels immediate).
-    'not-disabled:active:translate-y-px not-disabled:active:shadow-[var(--shadow-pressed)] not-disabled:active:duration-100 motion-reduce:not-disabled:active:translate-y-0',
-    'disabled:cursor-not-allowed disabled:opacity-50',
+    'transition-[color,background-color,box-shadow,scale] duration-150 ease-out',
+    // Pressed: depressed (inner shadow) and slightly smaller, 100 ms in so it feels immediate; released in 150 ms.
+    'not-disabled:active:scale-[0.97] not-disabled:active:shadow-[var(--shadow-pressed)] not-disabled:active:duration-100 motion-reduce:not-disabled:active:scale-100',
+    'disabled:pointer-events-none disabled:opacity-40',
   ].join(' '),
   {
     variants: {

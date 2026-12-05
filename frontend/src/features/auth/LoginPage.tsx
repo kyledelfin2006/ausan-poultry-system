@@ -38,6 +38,8 @@ export function LoginPage() {
   const [params] = useSearchParams();
   const next = safeNext(params.get('next'));
   const [formError, setFormError] = useState<ApiError | Error | null>(null);
+  // Which demo row started the current sign-in, so only that row shows progress.
+  const [demoAccount, setDemoAccount] = useState<string | undefined>(undefined);
   const throttle = useCountdown();
   const { register, handleSubmit, formState, setFocus, setValue } = useForm<Values>({ resolver: zodResolver(schema) });
 
@@ -92,11 +94,14 @@ export function LoginPage() {
         </p>
       </form>
       <DemoAccounts
-        onUse={(account) => {
-          // Fill both fields and leave the final click to the user, so signing in is still a deliberate act.
+        busyUsername={formState.isSubmitting ? demoAccount : undefined}
+        disabled={throttled}
+        onSignIn={(account) => {
+          // Fill the fields visibly, then submit through the same path as typing (validation, throttle, errors).
+          setDemoAccount(account.username);
           setValue('username', account.username, { shouldValidate: true });
           setValue('password', account.password, { shouldValidate: true });
-          setFocus('password');
+          void onSubmit();
         }}
       />
     </AuthLayout>

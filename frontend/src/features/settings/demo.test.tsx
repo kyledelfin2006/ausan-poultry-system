@@ -18,13 +18,26 @@ describe('demo accounts on sign in', () => {
     await waitFor(() => expect(screen.queryByRole('heading', { name: 'Demo accounts' })).not.toBeInTheDocument());
   });
 
-  it('fill the form with the chosen account', async () => {
-    server.use(demoOn);
-    renderApp('/login');
+  it('signs in as the chosen role in one click, with its public credentials', async () => {
+    let sent: unknown;
+    server.use(
+      demoOn,
+      http.post('*/api/auth/login', async ({ request }) => {
+        sent = await request.json();
+        return HttpResponse.json({ token: 'test-token', expiresAt: '2099-01-01T00:00:00Z', role: 'ASSISTANT', displayName: 'Demo Assistant' });
+      }),
+    );
+    const { router } = renderApp('/login');
     const user = userEvent.setup();
-    await user.click(await screen.findByRole('button', { name: 'Use assistant' }));
-    expect(screen.getByLabelText('Username')).toHaveValue('assistant');
-    expect(screen.getByLabelText('Password')).toHaveValue('demo-assistant-pass');
+    const row = await screen.findByRole('button', { name: /Sign in as Assistant/ });
+    // The note about public sample data is read with each row.
+    expect(row).toHaveAccessibleName('Sign in as Assistant');
+    expect(row).toHaveAccessibleDescription(/Records purchases, deliveries and expenses.*assistant · demo-assistant-pass.*Sample data with public passwords/);
+    await user.click(row);
+    await waitFor(() => expect(router.state.location.pathname).toBe('/'));
+    expect(sent).toEqual({ username: 'assistant', password: 'demo-assistant-pass' });
+    // Signed in: the sign-in page is gone.
+    expect(screen.queryByLabelText('Username')).not.toBeInTheDocument();
   });
 });
 
@@ -98,7 +111,7 @@ describe('demo data actions', () => {
     const user = userEvent.setup();
     const open = await screen.findByRole('button', { name: 'Clear all data' });
     // The card says what the button does; screen readers hear it as the button's description.
-    expect(open).toHaveAccessibleDescription('Empty the system: every stock quantity and money amount becomes 0.');
+    expect(open).toHaveAccessibleDescription('Removes every delivery, stock movement and payment, so quantities and amounts are 0. Accounts and catalog stay.');
     await user.click(open);
 
     const dialog = screen.getByRole('alertdialog', { name: 'Clear all data and start from zero?' });
