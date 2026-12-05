@@ -28,7 +28,7 @@ describe('demo accounts on sign in', () => {
   });
 });
 
-describe('reset data to default', () => {
+describe('demo data actions', () => {
   it('is absent outside demo mode', async () => {
     renderApp('/settings', { signedIn: true });
     await screen.findByRole('heading', { name: 'Settings', level: 1 });
@@ -38,8 +38,9 @@ describe('reset data to default', () => {
   it('is not offered to an assistant', async () => {
     server.use(demoOn, ...signInAs(assistantMe));
     renderApp('/settings', { signedIn: true });
-    expect(await screen.findByText('Only the owner can reset the demo data.')).toBeInTheDocument();
+    expect(await screen.findByText('Only the owner can reset or clear the demo data.')).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Reset data to default' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Clear all data' })).not.toBeInTheDocument();
   });
 
   it('needs the typed word, resets on the server and signs out', async () => {
@@ -82,6 +83,38 @@ describe('reset data to default', () => {
     await user.type(within(dialog).getByLabelText('Type RESET to confirm'), 'RESET');
     await user.click(within(dialog).getByRole('button', { name: 'Reset all data' }));
     expect(await within(dialog).findByRole('alert')).toHaveTextContent('A demo reset is already running');
+  });
+
+  it('clears all data after the word CLEAR, keeps the reset word from working, and signs out', async () => {
+    let clears = 0;
+    server.use(
+      demoOn,
+      http.post('*/api/demo/clear', () => {
+        clears += 1;
+        return HttpResponse.json({ enabled: true, accounts: [] });
+      }),
+    );
+    const { container } = renderApp('/settings', { signedIn: true });
+    const user = userEvent.setup();
+    const open = await screen.findByRole('button', { name: 'Clear all data' });
+    // The card says what the button does; screen readers hear it as the button's description.
+    expect(open).toHaveAccessibleDescription('Empty the system: every stock quantity and money amount becomes 0.');
+    await user.click(open);
+
+    const dialog = screen.getByRole('alertdialog', { name: 'Clear all data and start from zero?' });
+    expect(dialog).toHaveTextContent('Keeps: The two demo accounts');
+    expect(dialog).toHaveTextContent('Removes: All deliveries, stock, payments and expenses');
+    const confirm = within(dialog).getByRole('button', { name: 'Clear everything' });
+    await user.type(within(dialog).getByLabelText('Type CLEAR to confirm'), 'RESET');
+    expect(confirm).toBeDisabled();
+    expect(await axeViolations(container)).toEqual([]);
+    await user.clear(within(dialog).getByLabelText('Type CLEAR to confirm'));
+    await user.type(within(dialog).getByLabelText('Type CLEAR to confirm'), 'clear');
+    await user.click(confirm);
+
+    expect(await screen.findByText(/All data was cleared: every quantity and amount is now 0/)).toBeInTheDocument();
+    expect(clears).toBe(1);
+    expect(sessionStorage.length).toBe(0);
   });
 
   it('keeps the old /account address working', async () => {

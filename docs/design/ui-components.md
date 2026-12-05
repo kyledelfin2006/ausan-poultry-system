@@ -34,7 +34,7 @@ line of help text says why. Touch targets are at least 44 x 44 px.
 
 | Component | Variants | Specific rules |
 |---|---|---|
-| `Button` | primary (brand fill), secondary (surface, `border-strong`), ghost, danger (outlined, error colours) | Busy: spinner plus the same label, `aria-busy`, disabled. Icon-only buttons need `aria-label`. One primary per view. |
+| `Button` | primary (brand fill), secondary (surface, `border-strong`), ghost, danger (outlined, error colours) | Hover deepens the fill; primary also lifts with `--shadow-raised`. Pressed sinks 1 px with `--shadow-pressed` (an inner shadow) and a deeper fill (primary `#5E0006`, secondary and ghost `border`, danger `--color-error-pressed`), 100 ms in, so a press is felt as well as seen; no movement under reduced motion. Disabled and busy never react. Busy: spinner plus the same label, `aria-busy`, disabled. Icon-only buttons need `aria-label`. One primary per view. |
 | `TextField`, `PasswordField`, `NumberField`, `DateField`, `Select`, `Textarea` | | Visible `<label>` always (no placeholder-as-label). Help text and error linked with `aria-describedby`; invalid sets `aria-invalid` and shows an alert-circle icon with the message, never colour alone. Inputs 16 px text. Password has a show/hide toggle. Money inputs accept 2 decimals and send `toFixed(2)`. Dates are Manila calendar dates. |
 | `Form` | | Submit disabled only while busy, never to signal invalid input (validate on submit, then on change). On submit failure focus moves to the first invalid field; a problem without field errors shows a `FormError` at the top. `VALIDATION_FAILED` `detail` (`field message; field message`) maps onto fields. |
 | `StatusBadge` | active, done, low, cancelled, returned, error, neutral | Icon + word + colour pair from ui-design section 4. Never colour alone. |
@@ -46,6 +46,7 @@ line of help text says why. Touch targets are at least 44 x 44 px.
 | `Toast` | success, error | `role="status"` (success) or `role="alert"` (error); 5 s for success, errors stay until closed. Never the only place a form error appears. |
 | `ChoiceCards` | | A required choice that decides which fields follow (stock movement type): a native radio group drawn as cards with a title and one line each; selected shows a brand border and a filled radio. |
 | `CheckboxField` | | Native checkbox with its label inside a 44 px target; used for filters such as *Low stock only*, kept in the address. |
+| `ActionCard` (demo data) | neutral, danger | One design family for paired actions: card with a 4 px top edge and an icon badge in the tone (blue for restoring, error red for clearing), title, one-line summary (also the button's `aria-describedby` and `title`), a tick list of what it keeps and a dash list of what it removes, then a full-width button (secondary or danger) whose icon moves a little on hover. Opens a typed-word `ConfirmDialog`. |
 | `StatTile` | default, owner-only | Label, large figure, optional link to the filtered list. |
 | `PageHeader` | | One `h1` per page; primary action on the right (desktop) or in the (+) menu (phone). |
 | `Skeleton` | line, tile, table | Shape of the content it replaces; `aria-busy` on the region, one hidden "Loading" text. Shown after 300 ms so fast loads do not flash. |

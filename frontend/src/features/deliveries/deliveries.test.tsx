@@ -13,7 +13,7 @@ import { assistantMe, server, signInAs } from '@/test/server';
 import { stockViewerIsAssistant } from '@/test/stockFixtures';
 
 async function fillNewDelivery(user: UserEvent, { quantity = '2' } = {}) {
-  await user.selectOptions(await screen.findByLabelText('Goods leave from'), 'Branch 1');
+  await user.selectOptions(await screen.findByLabelText('Goods leave from'), 'Aklan Branch');
   await user.type(screen.getByLabelText('How many Package Small'), quantity);
   await user.type(screen.getByLabelText('Customer'), 'Villanueva Agri');
   await user.type(screen.getByLabelText('Destination'), 'Malvar');
@@ -83,7 +83,7 @@ describe('new delivery', () => {
     await fillNewDelivery(user, { quantity: '1' });
     await user.click(screen.getByRole('checkbox', { name: 'Change the price for this delivery' }));
     await user.type(screen.getByLabelText('Price of one Package Small (₱)'), '65000.50');
-    expect(await screen.findByText('Not enough stock at Branch 1.')).toBeInTheDocument();
+    expect(await screen.findByText('Not enough stock at Aklan Branch.')).toBeInTheDocument();
     expect(screen.getByText(/14 head of Chicken missing/)).toBeInTheDocument();
     await waitFor(() => expect(deliveryCalls.quotes.at(-1)).toEqual({ fromBranchId: 1, lines: [{ packageId: 1, quantity: 1, unitPrice: 65000.5 }] }));
   });
@@ -91,7 +91,7 @@ describe('new delivery', () => {
   it('asks for at least one package and the trip details before calling the server', async () => {
     renderApp('/deliveries/new', { signedIn: true });
     const user = userEvent.setup();
-    await user.selectOptions(await screen.findByLabelText('Goods leave from'), 'Branch 1');
+    await user.selectOptions(await screen.findByLabelText('Goods leave from'), 'Aklan Branch');
     await user.click(screen.getByRole('button', { name: /Create delivery/ }));
     expect(await screen.findByText('Enter the customer')).toBeInTheDocument();
     expect(screen.getByText('Choose how the customer paid', { selector: 'p' })).toBeInTheDocument();

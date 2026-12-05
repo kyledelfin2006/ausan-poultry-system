@@ -65,7 +65,7 @@ class DeliveryApiTests {
     /** Looks up a seeded product's id by name. */
     long productId(String name) { return jdbc.queryForObject("select id from product where name = ?", Long.class, name); }
 
-    /** The three official packages and the Feeders and Feed products exist with the agreed prices and units. */
+    /** The three official packages, the Feeders and Feed products, and the two named branches are seeded. */
     @Test
     void theOfficialPackagesAndNewProductsAreSeeded() throws Exception {
         String owner = login(TestcontainersConfiguration.OWNER_USERNAME, TestcontainersConfiguration.OWNER_PASSWORD);
@@ -77,6 +77,10 @@ class DeliveryApiTests {
 
         var products = call("GET", "/api/products", owner, null);
         assertThat(products.body()).contains("Feeders", "\"Feed\"", "\"unit\":\"bag\"");
+
+        // V7 renamed the V2 placeholders to the real branches, in order.
+        assertThat(jdbc.queryForList("select name from branch where id in (1, 2) order by id", String.class))
+                .containsExactly("Aklan Branch", "Antique Branch");
     }
 
     /**

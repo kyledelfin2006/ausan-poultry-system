@@ -77,4 +77,21 @@ class DemoController {
         demo.reset();
         return status();
     }
+
+    /**
+     * Owner only, demo mode only: deletes every delivery, stock movement, payment, expense and audit entry, leaving
+     * every quantity and amount at 0. Keeps the demo accounts and the catalog (products, branches, packages) as on a
+     * fresh install. All sessions end, including the caller's.
+     *
+     * @return the status after clearing
+     * @throws kyle.poultry.shared.error.NotFoundException (404) when demo mode is off
+     * @throws kyle.poultry.shared.error.ConflictException (409) when a reset or clear is already running
+     */
+    @PostMapping("/clear")
+    // Clearing recreates every account, so it needs the user-management capability (owner only), like reset.
+    @RequiresCapability(Capability.MANAGE_USERS)
+    DemoStatus clear() {
+        demo.clear();
+        return status();
+    }
 }

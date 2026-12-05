@@ -97,7 +97,7 @@ class SecurityConfig {
                                 && UiPaths.isUiPath(request.getRequestURI())).permitAll()
                         // Demo status is read by the sign-in page; it lists logins only when demo mode is on.
                         .requestMatchers(HttpMethod.GET, "/api/demo").permitAll()
-                        .requestMatchers("/api/demo/reset").access(requiring(Capability.MANAGE_USERS))
+                        .requestMatchers("/api/demo/reset", "/api/demo/clear").access(requiring(Capability.MANAGE_USERS))
                         // Metrics and other operational endpoints can reveal internals, so only the owner may read them.
                         .requestMatchers("/actuator/**").access(ownerWithoutPasswordChange())
                         // Wholly owner-only areas are also refused here, before the body is read, so an assistant

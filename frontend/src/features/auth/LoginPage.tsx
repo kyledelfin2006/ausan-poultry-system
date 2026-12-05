@@ -29,6 +29,7 @@ const endMessages: Record<EndReason, string> = {
   expired: 'Your session ended. Sign in again.',
   'password-changed': 'Password changed. Sign in with your new password.',
   'demo-reset': 'The demo data was reset to its defaults. Sign in again.',
+  'demo-cleared': 'All data was cleared: every quantity and amount is now 0. Sign in again; the demo accounts and catalog are kept.',
 };
 
 export function LoginPage() {

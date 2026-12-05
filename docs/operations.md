@@ -27,7 +27,7 @@ docker compose -f compose.prod.yaml --env-file .env ps       # wait for app to b
 curl.exe http://localhost:8080/actuator/health
 ```
 
-Flyway creates the schema and seeds the products, two placeholder branches and the three packages on first start.
+Flyway creates the schema and seeds the products, the two branches (Aklan Branch and Antique Branch) and the three packages on first start.
 
 ### Remove the bootstrap variables
 
@@ -35,7 +35,7 @@ The owner is created only when the user table is empty, but do not leave the pas
 
 1. Delete `APP_BOOTSTRAP_OWNER_USERNAME` and `APP_BOOTSTRAP_OWNER_PASSWORD` from `.env`.
 2. Recreate the app: `docker compose -f compose.prod.yaml --env-file .env up -d app`.
-3. Log in as the owner and create the assistant's account (`POST /api/users`), then rename the placeholder branches (`PATCH /api/branches/{id}`).
+3. Log in as the owner and create the assistant's account (`POST /api/users`). The branches are already named; rename or add one with `PATCH` or `POST /api/branches` if that ever changes.
 
 ### Exposing it
 
@@ -178,7 +178,7 @@ $env:SPRING_PROFILES_ACTIVE = "demo"
 ./mvnw spring-boot:run
 ```
 
-On first start it creates `owner` / `demo-owner-pass` and `assistant` / `demo-assistant-pass` (no bootstrap variables needed), stock at both branches, deliveries in every state, a refund, money still held and a low-stock product. The sign-in page lists the two accounts. The owner can restore this state at any time with **Settings > Demo data > Reset data to default**, which drops and rebuilds the whole schema and signs everyone out.
+On first start it creates `owner` / `demo-owner-pass` and `assistant` / `demo-assistant-pass` (no bootstrap variables needed), stock at both branches, deliveries in every state, a refund, money still held and a low-stock product. The sign-in page lists the two accounts. The owner can restore this state at any time with **Settings > Demo data > Reset data to default**, or empty the system with **Clear all data** (keeps the demo accounts and catalog). Both drop and rebuild the whole schema and sign everyone out.
 
 The app refuses to start with `demo` and `prod` together. Do not point demo mode at a database you want to keep, including the dev `compose.yaml` volume if it holds data: a reset deletes everything in it. To start the dev volume over instead, run `docker compose down -v`.
 

@@ -88,7 +88,7 @@ $login = Invoke-RestMethod "$base/api/auth/login" -Method Post -Headers $json `
   -Body (@{ username = "owner"; password = "<owner-password>" } | ConvertTo-Json)
 $auth = @{ Authorization = "Bearer $($login.token)"; "Content-Type" = "application/json" }
 
-# Buy the stock one Package Small needs for Branch 1
+# Buy the stock one Package Small needs for Aklan Branch (id 1)
 $small = Invoke-RestMethod "$base/api/packages" -Headers $auth | Where-Object name -eq "Package Small"
 foreach ($item in $small.items) {
   Invoke-RestMethod "$base/api/stock/movements" -Method Post -Headers $auth -Body (@{

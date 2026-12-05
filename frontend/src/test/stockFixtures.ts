@@ -14,8 +14,8 @@ export const products: Product[] = [
 ];
 
 export const branches: Branch[] = [
-  { id: 1, name: 'Branch 1', active: true },
-  { id: 2, name: 'Branch 2', active: true },
+  { id: 1, name: 'Aklan Branch', active: true },
+  { id: 2, name: 'Antique Branch', active: true },
 ];
 
 export const packages: SalesPackage[] = [
@@ -47,7 +47,7 @@ let nextId = 100;
 /** Every movement body posted during a test, oldest first. */
 export const recorded: Record<string, unknown>[] = [];
 
-/** Restores the starting stock: chickens and cages at both branches, 4 water jugs at Branch 1 (low). */
+/** Restores the starting stock: chickens and cages at both branches, 4 water jugs at Aklan Branch (low). */
 export function resetStockStore() {
   stock = [
     { productId: 1, branchId: 1, quantity: 20, averageCost: 1500 },
