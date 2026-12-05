@@ -105,7 +105,7 @@ Routes: `/login`, `/change-password`, `/`, `/deliveries`, `/deliveries/new`, `/d
 ## 7. Key screens
 
 ### 7.1 Sign in
-Badge beside (phone: above) username and password. In demo mode a *Demo accounts* panel (yolk left edge, *Sample data* pill) shows one card per role: icon badge, what the role can do, username and password in labelled monospace chips, and a *Use* button that fills the form. `401`: one generic message. `429`: disable and count down `Retry-After`. `mustChangePassword`: go to the password form and block everything else.
+Badge beside (phone: above) username and password. In demo mode a compact *Demo accounts* panel in the brand red (red left edge and header, *Sample data* pill) shows one row per role: a red badge (solid for the owner, soft for the assistant), what the role can do, a *Use* button that fills the form, and the username and password in red-labelled monospace chips. `401`: one generic message. `429`: disable and count down `Retry-After`. `mustChangePassword`: go to the password form and block everything else.
 
 ### 7.2 Dashboard
 ```

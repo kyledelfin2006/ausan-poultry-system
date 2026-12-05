@@ -51,7 +51,7 @@ const actions: Record<Kind, ActionSpec> = {
     path: '/api/demo/reset',
     endReason: 'demo-reset',
     tone: 'neutral',
-    icon: <RotateCcw className="size-5 transition-transform duration-300 group-hover:-rotate-45 motion-reduce:transition-none" />,
+    icon: <RotateCcw className="size-4 transition-transform duration-300 group-hover:-rotate-45 motion-reduce:transition-none" />,
   },
   clear: {
     title: 'Clear all data',
@@ -65,7 +65,7 @@ const actions: Record<Kind, ActionSpec> = {
     path: '/api/demo/clear',
     endReason: 'demo-cleared',
     tone: 'danger',
-    icon: <Eraser className="size-5 transition-transform duration-300 group-hover:-translate-x-0.5 group-hover:-rotate-12 motion-reduce:transition-none" />,
+    icon: <Eraser className="size-4 transition-transform duration-300 group-hover:-translate-x-0.5 group-hover:-rotate-12 motion-reduce:transition-none" />,
   },
 };
 
@@ -95,10 +95,10 @@ export function DemoDataSection() {
       <h2 id="demo-data" className="text-xl">
         Demo data
       </h2>
-      <p className="mt-1 max-w-prose text-muted">This server runs in demo mode. Start over with sample data, or empty it to try the system from zero.</p>
+      <p className="mt-1 max-w-prose text-sm text-muted">This server runs in demo mode. Start over with sample data, or empty it to try the system from zero.</p>
 
       {canRun ? (
-        <div className="mt-4 grid gap-4 tablet:grid-cols-2">
+        <div className="mt-3 grid gap-3 tablet:grid-cols-2">
           {(Object.keys(actions) as Kind[]).map((kind) => (
             <ActionCard key={kind} spec={actions[kind]} disabled={run.isPending} onOpen={() => setOpen(kind)} />
           ))}
@@ -143,25 +143,27 @@ export function DemoDataSection() {
   );
 }
 
-/** One action as a card: icon badge, title, summary, what it keeps and removes, and its button. */
+/**
+ * One action as a compact card in the brand red, like the sign-in page: a red left edge, a red badge, title, summary,
+ * what it keeps and removes, and its button. Reset is the soft one (light badge, filled button); clear is the strong
+ * one (solid badge, outlined danger button, "Can't be undone" tag). The words and icons tell them apart too, so colour
+ * is never the only signal.
+ */
 function ActionCard({ spec, disabled, onOpen }: { spec: ActionSpec; disabled: boolean; onOpen: () => void }) {
   const descriptionId = useId();
   const danger = spec.tone === 'danger';
   return (
-    <div
-      className={cn(
-        'flex flex-col gap-3 rounded-[var(--radius-card)] border bg-surface p-4 transition-shadow duration-150 hover:shadow-[var(--shadow-menu)]',
-        // The tone shows in the top edge and the badge; the words and icon say the same, so colour is never alone.
-        danger ? 'border-t-4 border-error-fg/40 border-t-error-fg' : 'border-t-4 border-border border-t-active-fg',
-      )}
-    >
-      <div className="flex items-start gap-3">
-        <span aria-hidden className={cn('inline-flex size-10 shrink-0 items-center justify-center rounded-full', danger ? 'bg-error-bg text-error-fg' : 'bg-active-bg text-active-fg')}>
-          {danger ? <Eraser className="size-5" /> : <RotateCcw className="size-5" />}
+    <div className="flex flex-col gap-2.5 rounded-[var(--radius-control)] border border-error-bg border-l-4 border-l-brand bg-surface p-3 transition-shadow duration-150 hover:shadow-[var(--shadow-menu)]">
+      <div className="flex items-start gap-2.5">
+        <span aria-hidden className={cn('inline-flex size-8 shrink-0 items-center justify-center rounded-full', danger ? 'bg-brand text-on-brand' : 'bg-error-bg text-brand')}>
+          {danger ? <Eraser className="size-4" /> : <RotateCcw className="size-4" />}
         </span>
-        <div className="min-w-0">
-          <h3 className="text-lg">{spec.title}</h3>
-          <p id={descriptionId} className="text-sm text-muted">
+        <div className="min-w-0 flex-1 leading-tight">
+          <div className="flex flex-wrap items-center gap-x-2">
+            <h3 className="text-base text-brand">{spec.title}</h3>
+            {danger ? <span className="rounded-full bg-error-bg px-2 py-0.5 text-xs font-semibold text-brand">Can&apos;t be undone</span> : null}
+          </div>
+          <p id={descriptionId} className="mt-0.5 text-xs text-muted">
             {spec.summary}
           </p>
         </div>
@@ -169,8 +171,9 @@ function ActionCard({ spec, disabled, onOpen }: { spec: ActionSpec; disabled: bo
       <KeepRemove spec={spec} compact />
       <Button
         className="mt-auto"
+        size="sm"
         block
-        variant={danger ? 'danger' : 'secondary'}
+        variant={danger ? 'danger' : 'primary'}
         icon={spec.icon}
         disabled={disabled}
         onClick={onOpen}
@@ -187,10 +190,10 @@ function ActionCard({ spec, disabled, onOpen }: { spec: ActionSpec; disabled: bo
 /** What an action keeps and removes, with a tick or a dash beside each line (not colour alone). */
 function KeepRemove({ spec, compact = false }: { spec: ActionSpec; compact?: boolean }) {
   return (
-    <ul className={cn('flex flex-col gap-1', compact ? 'text-sm' : 'text-base')}>
+    <ul className={cn('flex flex-col gap-1', compact ? 'border-t border-error-bg pt-2 text-xs' : 'text-base')}>
       {spec.keeps.map((k) => (
         <li key={k} className="flex items-start gap-2">
-          <Check aria-hidden className="mt-0.5 size-4 shrink-0 text-done-fg" />
+          <Check aria-hidden className={cn('mt-0.5 shrink-0 text-done-fg', compact ? 'size-3.5' : 'size-4')} />
           <span>
             <span className="sr-only">Keeps: </span>
             {k}
@@ -199,7 +202,7 @@ function KeepRemove({ spec, compact = false }: { spec: ActionSpec; compact?: boo
       ))}
       {spec.removes.map((r) => (
         <li key={r} className="flex items-start gap-2">
-          <Minus aria-hidden className="mt-0.5 size-4 shrink-0 text-error-fg" />
+          <Minus aria-hidden className={cn('mt-0.5 shrink-0 text-error-fg', compact ? 'size-3.5' : 'size-4')} />
           <span>
             <span className="sr-only">Removes: </span>
             {r}
