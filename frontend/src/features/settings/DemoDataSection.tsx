@@ -58,6 +58,7 @@ export function DemoDataSection() {
         open={open}
         title="Reset all data to the demo defaults?"
         confirmLabel="Reset all data"
+        cancelLabel="Keep data"
         onConfirm={() => reset.mutate()}
         onCancel={close}
         busy={reset.isPending}

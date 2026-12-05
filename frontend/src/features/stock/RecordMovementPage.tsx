@@ -22,7 +22,8 @@ import { branchName, useBranches, useProducts } from '@/features/catalog/queries
 import { addDays, formatDay, manilaToday } from '@/lib/dates';
 import { formatUnitCost, toUnitCostInput } from '@/lib/money';
 import { formatDelta, formatQuantity } from '@/lib/numbers';
-import { movementTypes, paymentMethods, recordableTypes } from './movementTypes';
+import { paymentMethods } from '@/lib/paymentMethods';
+import { movementTypes, recordableTypes } from './movementTypes';
 import { useBalances, useRecordMovement } from './queries';
 
 /** How far back an assistant may date a movement (docs/api/rules.md, dates). */

@@ -45,7 +45,7 @@ Base URL `http://localhost:8080`. Every endpoint except `POST /api/auth/login` a
 | Stock | `POST /api/stock/movements`, `GET balances`, `GET movements`, `GET summary` | all types, with costs | PURCHASE, DONATION, USAGE; no OPENING or ADJUSTMENT; costs only on own purchases |
 | Reorder levels | `GET/PUT/DELETE /api/stock/reorder-levels` | yes | read only |
 | Finance | `POST /api/finance/expenses`, `GET /api/finance/entries` | all types | expenses; reads sales and collections only |
-| Deliveries | `POST`, `GET`, `GET summary`, `POST {id}/done` | yes | yes |
+| Deliveries | `POST`, `POST quote`, `GET`, `GET summary`, `POST {id}/done` | yes | yes |
 | Deliveries | `POST {id}/cancel`, `{id}/return`, `{id}/refund`, `GET {id}/receipt` | yes | 403 |
 | Reports | `summary`, `dashboard`, `series` (+ `.csv`) | all fields | sales and collections only |
 | Reports | `profit`, `profit-series`, `inventory-value` (+ `.csv`) | yes | 403 |

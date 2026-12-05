@@ -34,3 +34,12 @@ export type MovementType = NonNullable<Movement['type']>;
 export type RecordMovement = Schemas['RecordMovement'];
 export type PaymentMethod = NonNullable<RecordMovement['paymentMethod']>;
 export type MovementPage = Schemas['PagedModelMovementView'];
+
+export type Delivery = Schemas['DeliveryView'];
+export type DeliveryLine = Schemas['DeliveryLine'];
+export type DeliveryStatus = NonNullable<Delivery['status']>;
+export type DeliveryPage = Schemas['PagedModelDeliveryView'];
+export type StatusCounts = Schemas['StatusCounts'];
+export type DeliveryReceipt = Schemas['DeliveryReceipt'];
+export type DeliveryQuote = Schemas['DeliveryQuote'];
+export type CreateDelivery = Schemas['CreateBody'];

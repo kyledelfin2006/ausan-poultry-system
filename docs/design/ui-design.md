@@ -120,8 +120,7 @@ Sources: `reports/dashboard`, `reports/series`, `deliveries/summary`, `deliverie
 ### 7.3 New delivery (most important)
 Steps on one page: **branch → packages and quantities → customer, destination, driver, start time → payment method → review**.
 - Package cards show name, price and contents; optional price override per line.
-- A side panel adds up the products needed against the branch's balances and flags shortfalls before submit (advisory; the server decides).
-- The browser does not do money arithmetic ([guide](../api/integration-guide.md#4-money-dates-numbers)), and no endpoint quotes a total. So the review lists each line's price and quantity and the total appears from the server after saving. See open question 1.
+- The review is priced by the server (`POST /api/deliveries/quote`): lines, total, and every product needed against the branch's balance with shortfalls flagged before submit (advisory; creating still decides). The browser does no money arithmetic ([guide](../api/integration-guide.md#4-money-dates-numbers)).
 - One `Idempotency-Key` per submission, reused on retry. `409 CONFLICT`: nothing was saved, refresh balances and keep the form.
 
 ### 7.4 Deliveries list and detail

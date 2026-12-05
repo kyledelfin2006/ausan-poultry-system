@@ -16,9 +16,13 @@ export interface ConfirmDialogProps {
   busy?: boolean;
   /** Disables the confirm button until the user has done what the body asks. */
   confirmDisabled?: boolean;
+  /** Label of the button that closes without acting. */
+  cancelLabel?: string;
+  /** danger (outlined red) for actions that undo or delete; primary for ordinary steps such as marking done. */
+  tone?: 'danger' | 'primary';
 }
 
-export function ConfirmDialog({ open, title, children, confirmLabel, onConfirm, onCancel, busy = false, confirmDisabled = false }: ConfirmDialogProps) {
+export function ConfirmDialog({ open, title, children, confirmLabel, onConfirm, onCancel, busy = false, confirmDisabled = false, cancelLabel = 'Cancel', tone = 'danger' }: ConfirmDialogProps) {
   const ref = useRef<HTMLDialogElement>(null);
   const opener = useRef<Element | null>(null);
   const titleId = useId();
@@ -56,9 +60,9 @@ export function ConfirmDialog({ open, title, children, confirmLabel, onConfirm, 
         <div className="flex flex-col gap-3">{children}</div>
         <div className="flex flex-col-reverse gap-3 tablet:flex-row tablet:justify-end">
           <Button variant="secondary" onClick={onCancel} disabled={busy}>
-            Keep data
+            {cancelLabel}
           </Button>
-          <Button variant="danger" onClick={onConfirm} busy={busy} disabled={confirmDisabled}>
+          <Button variant={tone} onClick={onConfirm} busy={busy} disabled={confirmDisabled}>
             {confirmLabel}
           </Button>
         </div>

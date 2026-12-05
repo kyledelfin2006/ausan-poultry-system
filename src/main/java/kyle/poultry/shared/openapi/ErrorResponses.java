@@ -59,6 +59,7 @@ final class ErrorResponses {
             Map.entry("POST /api/finance/expenses", Set.of(422)),
             Map.entry("GET /api/finance/entries", Set.of(422)),
             Map.entry("POST /api/deliveries", Set.of(404, 409, 422)),
+            Map.entry("POST /api/deliveries/quote", Set.of(404, 422)),   // 404: branch or package; 422: line rules
             Map.entry("POST /api/deliveries/{id}/done", Set.of(409)),
             Map.entry("POST /api/deliveries/{id}/cancel", Set.of(409)),
             Map.entry("POST /api/deliveries/{id}/refund", Set.of(422)),

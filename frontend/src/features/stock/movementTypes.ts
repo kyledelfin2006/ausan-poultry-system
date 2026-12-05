@@ -35,10 +35,3 @@ export function recordableTypes(can: (c: Capability) => boolean): MovementType[]
     return info.recordable && (!info.capability || can(info.capability));
   });
 }
-
-export const paymentMethods = [
-  { value: 'CASH', label: 'Cash' },
-  { value: 'GCASH', label: 'GCash' },
-  { value: 'BANK_TRANSFER', label: 'Bank transfer' },
-  { value: 'OTHER', label: 'Other' },
-] as const;

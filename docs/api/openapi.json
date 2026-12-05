@@ -358,6 +358,33 @@
         },
         "type" : "object"
       },
+      "DeliveryQuote" : {
+        "properties" : {
+          "fromBranchId" : {
+            "format" : "int64",
+            "type" : "integer"
+          },
+          "lines" : {
+            "items" : {
+              "$ref" : "#/components/schemas/DeliveryLine"
+            },
+            "type" : "array"
+          },
+          "products" : {
+            "items" : {
+              "$ref" : "#/components/schemas/QuoteProduct"
+            },
+            "type" : "array"
+          },
+          "shortfall" : {
+            "type" : "boolean"
+          },
+          "total" : {
+            "type" : "number"
+          }
+        },
+        "type" : "object"
+      },
       "DeliveryReceipt" : {
         "properties" : {
           "cancelReason" : {
@@ -1095,6 +1122,50 @@
           },
           "totals" : {
             "$ref" : "#/components/schemas/ProfitPoint"
+          }
+        },
+        "type" : "object"
+      },
+      "QuoteBody" : {
+        "properties" : {
+          "fromBranchId" : {
+            "format" : "int64",
+            "type" : "integer"
+          },
+          "lines" : {
+            "items" : {
+              "$ref" : "#/components/schemas/LineBody"
+            },
+            "minItems" : 1,
+            "type" : "array"
+          }
+        },
+        "required" : [ "fromBranchId", "lines" ],
+        "type" : "object"
+      },
+      "QuoteProduct" : {
+        "properties" : {
+          "available" : {
+            "format" : "int64",
+            "type" : "integer"
+          },
+          "productId" : {
+            "format" : "int64",
+            "type" : "integer"
+          },
+          "productName" : {
+            "type" : "string"
+          },
+          "required" : {
+            "format" : "int64",
+            "type" : "integer"
+          },
+          "shortfall" : {
+            "format" : "int64",
+            "type" : "integer"
+          },
+          "unit" : {
+            "type" : "string"
           }
         },
         "type" : "object"
@@ -2129,6 +2200,71 @@
               }
             },
             "description" : "Clashes with current state (`CONFLICT`, e.g. insufficient stock), or an identical request with the same `Idempotency-Key` is still running (`REQUEST_IN_PROGRESS`, with a `Retry-After` header: wait, then resend the identical request with the same key)."
+          },
+          "422" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description" : "A business rule forbids it (`RULE_VIOLATION`)."
+          }
+        },
+        "tags" : [ "Deliveries" ],
+        "x-roles" : [ "OWNER", "ASSISTANT" ]
+      }
+    },
+    "/api/deliveries/quote" : {
+      "post" : {
+        "operationId" : "quote",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/QuoteBody"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/DeliveryQuote"
+                }
+              }
+            },
+            "description" : "OK"
+          },
+          "400" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description" : "Invalid input: `VALIDATION_FAILED` (body fields) or `BAD_REQUEST` (unreadable body, bad parameter)."
+          },
+          "401" : {
+            "description" : "Missing, invalid, expired or revoked token. Empty body."
+          },
+          "403" : {
+            "description" : "Authenticated, but the role may not do this. Empty body."
+          },
+          "404" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description" : "A referenced record does not exist (`NOT_FOUND`)."
           },
           "422" : {
             "content" : {

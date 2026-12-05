@@ -21,6 +21,7 @@ import java.time.Instant;
 import java.time.LocalDate;
 import java.util.List;
 import kyle.poultry.delivery.internal.model.CreateRequest;
+import kyle.poultry.delivery.internal.model.DeliveryQuote;
 import kyle.poultry.delivery.internal.model.CreateResult;
 import kyle.poultry.delivery.internal.model.LineRequest;
 import kyle.poultry.delivery.internal.model.StatusCounts;
@@ -88,6 +89,14 @@ class DeliveryController {
                       @NotEmpty List<@Valid LineBody> lines) {}
 
     /**
+     * Body of {@code POST /api/deliveries/quote}: the parts of a delivery that decide its price and its stock.
+     *
+     * @param fromBranchId branch whose stock would be used
+     * @param lines        at least one package line, as for creating
+     */
+    record QuoteBody(@NotNull Long fromBranchId, @NotEmpty List<@Valid LineBody> lines) {}
+
+    /**
      * Body of {@code POST /api/deliveries/{id}/done}.
      *
      * @param completedAt when the delivery arrived
@@ -147,6 +156,20 @@ class DeliveryController {
             result = deliveries.create(request, actor, key);
         }
         return ResponseEntity.status(result.created() ? HttpStatus.CREATED : HttpStatus.OK).body(result.delivery());
+    }
+
+    /**
+     * Prices a delivery without creating it: the lines and total exactly as creating it would store them, and the
+     * stock each product needs from the branch against what it holds now. Read-only and advisory: nothing is reserved,
+     * and creating the delivery still decides (409 on a shortfall). A POST only because the lines are a body.
+     *
+     * @param b the branch and package lines
+     * @return the quote
+     */
+    @PostMapping("/quote")
+    DeliveryQuote quote(@Valid @RequestBody QuoteBody b) {
+        return deliveries.quote(b.fromBranchId(),
+                b.lines().stream().map(l -> new LineRequest(l.packageId(), l.quantity(), l.unitPrice())).toList());
     }
 
     /**

@@ -109,6 +109,7 @@ class SecurityMatrixTests {
             new Row("GET", "/api/finance/entries.csv", Access.ANY_ROLE, "/api/finance/entries.csv?from=2026-01-01&to=2026-01-02", null),
             // deliveries
             new Row("POST", "/api/deliveries", Access.ANY_ROLE, "/api/deliveries", "{}"),
+            new Row("POST", "/api/deliveries/quote", Access.ANY_ROLE, "/api/deliveries/quote", "{}"),
             new Row("GET", "/api/deliveries", Access.ANY_ROLE, "/api/deliveries", null),
             new Row("GET", "/api/deliveries/summary", Access.ANY_ROLE, "/api/deliveries/summary", null),
             // The receipt shows cost of goods and profit per line, so it is owner-only as a whole.
