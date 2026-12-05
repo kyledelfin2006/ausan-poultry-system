@@ -46,7 +46,7 @@ Sampled from the logo and rounded to a usable scale.
 | `brand` | `#9B010B` comb red | `#FF8A8F` | primary buttons, active nav, links, headings |
 | `brand-hover` | `#7A0008` | `#FFA6AA` | hover, pressed |
 | `brand-bright` | `#E60012` | `#E60012` | decoration and large accents only |
-| `accent` | `#FBBC05` yolk | `#FBBC05` | highlights, active-nav bar, chart second series; **dark text on it, never white, never as text on white** |
+| `accent` | `#FBBC05` yolk | `#FBBC05` | highlights and chart second series (no longer the active-nav bar); **dark text on it, never white, never as text on white** |
 | `bg` | `#FAF7F5` | `#171112` | page |
 | `surface` | `#FFFFFF` | `#221A1B` | cards, tables |
 | `text` | `#2B1B1B` | `#F5ECEA` | body |
@@ -54,6 +54,7 @@ Sampled from the logo and rounded to a usable scale.
 | `border` | `#E8DEDB` | `#3A2D2E` | dividers and card edges only (1.3:1, decorative) |
 | `border-strong` | `#8A7675` | `#7A6A6B` | input, select and checkbox edges (4.3:1 and 3.3:1, meets WCAG 1.4.11's 3:1) |
 | `focus` | `#9B010B` | `#FF8A8F` | 2 px focus ring with 2 px offset (8.2:1 on `bg`); white on `brand` surfaces such as the sidebar, where red would vanish |
+| `nav-current-bg` / `nav-current-ink` | `#FAF7F5` / `#9B010B` | page bg / `brand` | the current page in navigation: page colour and brand ink, attached to the container edge (8.2:1) |
 
 On `brand`, text is white in light mode and `#171112` in dark mode. Measured pairs (WCAG 2.2): `text-muted` on `bg` 6.3:1, `brand` on `bg` 8.2:1, white on `brand` 8.7:1, dark `text-muted` on dark `surface` 7.5:1, `accent` bar on `brand` 5.1:1. `accent` on white is only 1.7:1, so it is never text, a focus ring or the only indicator on a light surface. `border` fails 3:1 and is never the only edge of a control.
 

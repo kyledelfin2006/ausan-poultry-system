@@ -45,6 +45,12 @@
   --shadow-raised: 0 2px 6px #9b010b33;
   --shadow-pressed: inset 0 2px 4px #00000040;
   --color-error-pressed: #f8d3d3;
+  /*
+   * Current page (ui-components.md, Navigation): the place you are is drawn in the page's own colour and brand ink,
+   * attached to its container's edge. On the red sidebar this makes a ledger index tab that joins the page.
+   */
+  --color-nav-current-bg: #faf7f5;
+  --color-nav-current-ink: #9b010b;
 
   --breakpoint-tablet: 768px;
   --breakpoint-desktop: 1024px;
