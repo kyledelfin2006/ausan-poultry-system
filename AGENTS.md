@@ -139,6 +139,7 @@ OpenAPI snapshot, Trivy dependency scan (no HIGH/CRITICAL).
 |---|---|
 | Setup, config, Docker, CI | [README](README.md) |
 | Business rules, roles, glossary | [docs/product.md](docs/product.md) |
+| UI work still to do (handoff) | [docs/design/ui-remaining-work.md](docs/design/ui-remaining-work.md) |
 | Module structure, cross-cutting rules | [docs/architecture/overview.md](docs/architecture/overview.md) |
 | Tables, constraints, migration rules | [docs/architecture/data-model.md](docs/architecture/data-model.md) |
 | Locking, ledgers, cost maths | [docs/architecture/ledger-and-concurrency.md](docs/architecture/ledger-and-concurrency.md) |

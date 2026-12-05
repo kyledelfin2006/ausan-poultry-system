@@ -17,7 +17,7 @@
 </p>
 
 <p align="center">
-  <img src="assets/readme/ausan-demo.gif" alt="Ausan in demo mode: sign in with a demo account, the app frame, Settings, and resetting the demo data" width="860">
+  <img src="assets/readme/ausan-demo.gif" alt="Ausan in demo mode: one-click demo sign-in, stock at the Aklan and Antique branches, recording a purchase, creating a server-priced delivery, the deliveries list, a delivery's timeline, the demo data settings, and the phone layout" width="860">
 </p>
 
 > **Try Ausan:** `docker compose -f compose.demo.yaml up` ([details](#run-with-docker-offline)), open <http://localhost:8080> and sign in with the public [demo accounts](#demo-accounts). It seeds stock at both branches, deliveries in every state and a low-stock alert, and the owner can reset everything from **Settings**. No public instance is deployed yet; run it locally with the [Quick Start](#quick-start).
@@ -250,7 +250,7 @@ These **public demo accounts** exist only when the server runs with the `demo` p
 | `OWNER` | `owner` | `demo-owner-pass` | Everything, including cost, profit, users and **Reset data to default** | [Docker](#run-with-docker-offline) or [Run with demo data](#run-with-demo-data): seeded on first start |
 | `ASSISTANT` | `assistant` | `demo-assistant-pass` | Record purchases, deliveries and expenses; no cost, profit or owner actions | Same run, seeded together with the owner |
 
-The sign-in page lists both accounts with a **Use owner** / **Use assistant** button that fills the form (frame 1 of the GIF above).
+Below the sign-in form, **Sign in as Owner** and **Sign in as Assistant** sign in with one click, and show the credentials for anyone who prefers to type them (frame 1 of the GIF above).
 
 ### What the demo data contains
 
@@ -472,14 +472,16 @@ Repo map:
 
 ```
 AGENTS.md, CLAUDE.md             rules and architecture briefing for AI agents and new contributors
-assets/                          logo
+assets/                          logo, small icon, README GIF
 docs/product.md                  what it does, roles, user flow, glossary
 docs/architecture/               overview, data model, ledgers and concurrency, key flows, decisions
 docs/api/                        integration guide, conventions, rules, errors, openapi.json
+docs/design/                     UI design, components and states, plan, and the to-do plan for remaining phases
+frontend/                        React UI (served by the Spring Boot app in the Docker image)
 docs/security.md                 threat model, controls, observability
 docs/operations.md               deploy, backup, restore, troubleshooting
 docs/testing.md                  quality gates, test conventions
-scripts/                         backup and restore
+scripts/                         backup, restore, deploy, offline demo run
 src/main/java/kyle/poultry/      application modules
 src/test/java/kyle/poultry/      tests
 ```

@@ -102,6 +102,6 @@ Vitest and Testing Library for components and rules; MSW for errors and role dif
 
 ## 6. Next step
 
-Review the draft, then do Phase 0. Suggested opening message for the new chat:
-
-> Read docs/design/ui-implementation-plan.md and docs/design/ui-design.md, then start Phase 0 with mockups of the key screens.
+Phases 0 to 3 are built. The remaining phases (4 dashboard and finance, 5 reports, 6 administration, 7 release) are
+written up as a to-do plan with API facts, rules and a starting message for a new chat or agent:
+[ui-remaining-work.md](ui-remaining-work.md).
