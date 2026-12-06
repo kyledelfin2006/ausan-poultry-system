@@ -1,0 +1,339 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Dashboard mockup (proposal, not implemented)</title>
+<!--
+  Static mockup for docs/design/dashboard-redesign-plan.md. Uses the real tokens from frontend/src/theme/tokens.css.
+  All data below is invented sample data; the real page reads the existing report endpoints.
+-->
+<style>
+  :root {
+    --brand: #9b010b; --brand-hover: #7a0008; --accent: #fbbc05; --collect: #805e00;
+    --bg: #faf7f5; --surface: #fff; --text: #2b1b1b; --muted: #6b5757; --border: #e8dedb; --border-strong: #8a7675;
+    --active: #1d5a99; --active-bg: #e8f1fb; --done: #1b6e3c; --cancel: #52484a; --returned: #6d3a9c;
+    --low-fg: #7a4f00; --low-bg: #fff3d1; --error-bg: #fdecec;
+    --radius: 12px;
+    --heading: 'IBM Plex Sans', Inter, system-ui, sans-serif;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--text); font: 16px/1.45 Inter, system-ui, sans-serif; }
+  h1, h2, h3 { font-family: var(--heading); line-height: 1.2; margin: 0; }
+  a { color: var(--brand); text-underline-offset: 4px; }
+  :focus-visible { outline: 2px solid var(--brand); outline-offset: 2px; }
+  .tab-num { font-variant-numeric: tabular-nums; }
+
+  .proposal { background: var(--text); color: #fff; padding: 10px 20px; font-size: 14px; display: flex; gap: 16px; flex-wrap: wrap; align-items: center; justify-content: space-between; }
+  .seg { display: inline-flex; border: 1px solid #ffffff55; border-radius: 8px; overflow: hidden; }
+  .seg button { all: unset; cursor: pointer; padding: 6px 14px; font-size: 14px; }
+  .seg button[aria-pressed="true"] { background: #fff; color: var(--text); font-weight: 600; }
+  .seg button:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
+
+  main { max-width: 1180px; margin: 0 auto; padding: 28px 20px 56px; display: flex; flex-direction: column; gap: 20px; }
+  .head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: end; gap: 8px; }
+  .head p { margin: 4px 0 0; color: var(--muted); }
+  .asof { font-size: 14px; color: var(--muted); }
+
+  .card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); box-shadow: 0 1px 3px #0000000d; padding: 20px; min-width: 0; }
+  .card h2 { font-size: 18px; }
+  .card-head { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; flex-wrap: wrap; margin-bottom: 12px; }
+  .card-head a { font-size: 14px; font-weight: 600; }
+
+  .grid-hero { display: grid; gap: 20px; grid-template-columns: 1fr; }
+  .grid-3 { display: grid; gap: 20px; grid-template-columns: 1fr; }
+  .grid-2 { display: grid; gap: 20px; grid-template-columns: 1fr; }
+  @media (min-width: 768px) { .grid-3 { grid-template-columns: repeat(2, 1fr); } .grid-2 { grid-template-columns: repeat(2, 1fr); } }
+  @media (min-width: 1024px) { .grid-hero { grid-template-columns: 2fr 1fr; } .grid-3 { grid-template-columns: repeat(3, 1fr); } }
+
+  /* Hero: one sentence in plain words, the chart carries the detail. */
+  .story { font-family: var(--heading); font-size: 26px; font-weight: 700; line-height: 1.25; margin: 0 0 4px; max-width: 30ch; }
+  .story .sold { color: var(--brand); }
+  .story .got { color: var(--collect); }
+  .sub { color: var(--muted); font-size: 14px; margin: 0 0 14px; }
+  .legend { display: flex; flex-wrap: wrap; gap: 6px 18px; font-size: 14px; margin-bottom: 6px; }
+  .legend span { display: inline-flex; align-items: center; gap: 8px; }
+  .sw { width: 14px; height: 4px; border-radius: 2px; display: inline-block; }
+  .sw.gap { height: 12px; width: 14px; background: #fbbc0566; border-radius: 3px; }
+  .chart-wrap { position: relative; }
+  svg.chart { width: 100%; height: auto; display: block; overflow: visible; }
+  .chart text { font: 12px Inter, system-ui, sans-serif; fill: var(--muted); }
+  .tip { position: absolute; pointer-events: none; background: var(--text); color: #fff; border-radius: 8px; padding: 8px 10px; font-size: 13px; line-height: 1.35; white-space: nowrap; transform: translate(-50%, -100%); opacity: 0; transition: opacity .1s; z-index: 2; }
+  .tip b { display: block; font-weight: 600; margin-bottom: 2px; }
+  .draw { stroke-dasharray: 1400; stroke-dashoffset: 1400; animation: draw 1.1s ease-out forwards; }
+  @keyframes draw { to { stroke-dashoffset: 0; } }
+  @media (prefers-reduced-motion: reduce) { .draw { animation: none; stroke-dashoffset: 0; } .tip { transition: none; } }
+  details summary { cursor: pointer; min-height: 44px; display: flex; align-items: center; font-weight: 600; font-size: 14px; color: var(--brand); text-decoration: underline; text-underline-offset: 4px; }
+
+  /* Needs attention: three rows, one job each. Words carry meaning, colour only supports it. */
+  .attn { display: flex; flex-direction: column; margin: 0; padding: 0; list-style: none; }
+  .attn li + li { border-top: 1px solid var(--border); }
+  .attn a { display: grid; grid-template-columns: 40px 1fr auto; gap: 12px; align-items: center; padding: 14px 0; text-decoration: none; color: inherit; min-height: 64px; }
+  .attn a:hover .what { text-decoration: underline; text-underline-offset: 4px; }
+  .icon { width: 40px; height: 40px; border-radius: 10px; display: grid; place-items: center; }
+  .icon svg { width: 20px; height: 20px; }
+  .attn .n { font: 700 24px var(--heading); }
+  .attn .what { font-weight: 600; }
+  .attn .why { font-size: 14px; color: var(--muted); display: block; font-weight: 400; }
+
+  /* Ring and donut */
+  .ring-row { display: flex; align-items: center; gap: 18px; }
+  .ring { position: relative; width: 132px; height: 132px; flex: none; }
+  .ring svg { width: 100%; height: 100%; transform: rotate(-90deg); }
+  .ring .mid { position: absolute; inset: 0; display: grid; place-content: center; text-align: center; }
+  .ring .mid b { font: 700 19px var(--heading); line-height: 1.1; }
+  .ring .mid span { font-size: 12px; color: var(--muted); }
+  .kv { display: flex; flex-direction: column; gap: 6px; font-size: 14px; min-width: 0; }
+  .kv .row { display: flex; align-items: center; gap: 8px; justify-content: space-between; }
+  .kv .row span:first-child { display: inline-flex; align-items: center; gap: 8px; }
+  .dot { width: 10px; height: 10px; border-radius: 50%; display: inline-block; }
+  .big { font: 700 20px var(--heading); }
+
+  /* Stock bars against reorder level */
+  .stock { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 14px; }
+  .stock .t { display: flex; justify-content: space-between; font-size: 14px; margin-bottom: 5px; gap: 8px; }
+  .stock .t b { font-weight: 600; }
+  .track { position: relative; height: 10px; background: #efe8e5; border-radius: 5px; }
+  .fill { position: absolute; inset: 0 auto 0 0; border-radius: 5px; background: var(--done); }
+  .fill.low { background: var(--brand); }
+  .mark { position: absolute; top: -4px; bottom: -4px; width: 2px; background: var(--text); border-radius: 1px; }
+  .note { font-size: 13px; color: var(--muted); margin: 12px 0 0; }
+
+  /* Month to date (owner) */
+  .mtd { display: grid; gap: 20px; grid-template-columns: 1fr; align-items: center; }
+  @media (min-width: 768px) { .mtd { grid-template-columns: 220px 1fr; } }
+  .profit { font: 700 40px var(--heading); color: var(--done); line-height: 1.1; margin: 4px 0; }
+  .bars { display: flex; flex-direction: column; gap: 12px; }
+  .bars .r { display: grid; grid-template-columns: 120px 1fr 96px; gap: 12px; align-items: center; font-size: 14px; }
+  .bars .v { text-align: right; color: var(--muted); }
+  .bars .track { height: 14px; border-radius: 4px; }
+  .bars .fill { border-radius: 4px; }
+  @media (max-width: 520px) { .bars .r { grid-template-columns: 1fr 96px; } .bars .r .track { grid-column: 1 / -1; order: 3; } }
+
+  /* On the road: oldest first, time out drawn as a bar, every row says who, where and how it is paid. */
+  .road { list-style: none; margin: 0; padding: 0; }
+  .road li { border-top: 1px solid var(--border); }
+  .road li:first-child { border-top: 0; }
+  .road a.row { display: grid; grid-template-columns: 40px minmax(0, 1.4fr) minmax(120px, 1fr) 150px; gap: 6px 16px; align-items: center; padding: 14px 0; min-height: 64px; color: inherit; text-decoration: none; }
+  .road a.row:hover .code { text-decoration: underline; text-underline-offset: 4px; }
+  .road .code { font-weight: 600; color: var(--brand); }
+  .road .cust { font-weight: 600; }
+  .road .meta { font-size: 14px; color: var(--muted); }
+  .road .time { font-size: 13px; color: var(--muted); display: flex; flex-direction: column; gap: 5px; }
+  .road .time b { color: var(--text); font-weight: 600; }
+  .road .time .track { height: 6px; }
+  .road .time .fill { background: var(--active); }
+  .road .late .fill { background: #c98a00; }
+  .road .late b { color: var(--low-fg); }
+  .road .amt { text-align: right; }
+  .road .amt b { display: block; }
+  .road .amt span { font-size: 13px; color: var(--muted); }
+  .branch { font-size: 12px; font-weight: 600; border: 1px solid var(--border-strong); border-radius: 999px; padding: 0 8px; margin-left: 6px; color: var(--muted); white-space: nowrap; }
+  @media (max-width: 767px) {
+    .road a.row { grid-template-columns: 40px 1fr auto; }
+    .road .time { grid-column: 2 / -1; }
+  }
+  .owner-only[hidden] { display: none; }
+  .hidden-for-assistant { }
+</style>
+</head>
+<body>
+<div class="proposal">
+  <span><strong>Proposal only.</strong> Sample data. Switch role and range to see how the page adapts.</span>
+  <span style="display:flex;gap:12px;flex-wrap:wrap">
+    <span class="seg" role="group" aria-label="Role"><button id="r-owner" aria-pressed="true">Owner</button><button id="r-asst" aria-pressed="false">Assistant</button></span>
+  </span>
+</div>
+
+<main>
+  <div class="head">
+    <div>
+      <h1>Dashboard</h1>
+      <p>How trading is going and what needs you today.</p>
+    </div>
+    <span class="asof">Sunday, 6 December 2026</span>
+  </div>
+
+  <div class="grid-hero">
+    <section class="card" aria-labelledby="h-sales">
+      <div class="card-head"><h2 id="h-sales">Sales and collections</h2>
+        <span class="seg" role="group" aria-label="Range" style="border-color:var(--border)">
+          <button id="g7" aria-pressed="false" style="color:var(--text)">7 days</button><button id="g30" aria-pressed="true" style="color:var(--text)">30 days</button>
+        </span>
+      </div>
+      <p class="story tab-num"><span class="sold">₱18,450 sold</span> today, <span class="got">₱14,600 collected</span>.</p>
+      <p class="sub tab-num">₱3,850 still to collect today. Hover or focus the chart for any day.</p>
+      <div class="legend">
+        <span><i class="sw" style="background:var(--brand)"></i>Sales</span>
+        <span><i class="sw" style="background:var(--collect)"></i>Collected</span>
+        <span><i class="sw gap"></i>Not yet collected</span>
+      </div>
+      <div class="chart-wrap" id="chartWrap">
+        <svg id="chart" class="chart" viewBox="0 0 720 230" role="img" aria-label="Sales and collections per day for the last 30 days. Sales usually run above collections; the shaded gap is money not yet collected. Exact values are in the daily figures table." tabindex="0"></svg>
+        <div class="tip" id="tip" role="status" aria-live="polite"></div>
+      </div>
+      <details>
+        <summary>View daily figures</summary>
+        <p class="note">Same table as today: Day, Sales, Collections.</p>
+      </details>
+    </section>
+
+    <section class="card" aria-labelledby="h-attn">
+      <div class="card-head"><h2 id="h-attn">Needs attention</h2></div>
+      <ul class="attn">
+        <li><a href="#">
+          <span class="icon" style="background:var(--active-bg);color:var(--active)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 7h11v9H3zM14 10h4l3 3v3h-7"/><circle cx="7" cy="17.5" r="1.5"/><circle cx="17" cy="17.5" r="1.5"/></svg></span>
+          <span class="what">Deliveries on the road<span class="why">Open the list to complete one</span></span>
+          <span class="n tab-num">4</span></a></li>
+        <li><a href="#">
+          <span class="icon" style="background:var(--low-bg);color:var(--low-fg)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l9 16H3z"/><path d="M12 10v4M12 17h.01"/></svg></span>
+          <span class="what">Products low on stock<span class="why">At or below reorder level</span></span>
+          <span class="n tab-num">3</span></a></li>
+        <li><a href="#">
+          <span class="icon" style="background:var(--error-bg);color:var(--brand)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="6" width="18" height="12" rx="2"/><circle cx="12" cy="12" r="2.5"/></svg></span>
+          <span class="what">Money still held<span class="why">From cancelled and returned deliveries</span></span>
+          <span class="n tab-num" style="font-size:20px">₱2,600</span></a></li>
+      </ul>
+    </section>
+  </div>
+
+  <div class="grid-3">
+    <section class="card" aria-labelledby="h-coll">
+      <div class="card-head"><h2 id="h-coll">Collected today</h2><a href="/finance">Open ledger</a></div>
+      <div class="ring-row">
+        <div class="ring" role="img" aria-label="₱14,600 collected of ₱18,450 sold today">
+          <svg viewBox="0 0 36 36"><circle cx="18" cy="18" r="15.9155" fill="none" stroke="#efe8e5" stroke-width="4"/><circle id="ringArc" cx="18" cy="18" r="15.9155" fill="none" stroke="var(--collect)" stroke-width="4" stroke-linecap="round" stroke-dasharray="0 100"/></svg>
+          <div class="mid"><b class="tab-num">₱14,600</b><span>of ₱18,450</span></div>
+        </div>
+        <div class="kv tab-num">
+          <div class="row"><span><i class="dot" style="background:var(--collect)"></i>Collected</span><b>₱14,600</b></div>
+          <div class="row"><span><i class="dot" style="background:#efe8e5;border:1px solid var(--border-strong)"></i>Still to collect</span><b>₱3,850</b></div>
+        </div>
+      </div>
+    </section>
+
+    <section class="card" aria-labelledby="h-del">
+      <div class="card-head"><h2 id="h-del">Deliveries by status</h2><a href="/deliveries">View all</a></div>
+      <div class="ring-row">
+        <div class="ring" role="img" aria-label="55 deliveries: 4 active, 46 done, 3 cancelled, 2 returned">
+          <svg viewBox="0 0 36 36" id="donut"></svg>
+          <div class="mid"><b class="tab-num">55</b><span>deliveries</span></div>
+        </div>
+        <div class="kv tab-num" style="flex:1">
+          <div class="row"><span><i class="dot" style="background:var(--done)"></i>Done</span><b>46</b></div>
+          <div class="row"><span><i class="dot" style="background:var(--active)"></i>Active</span><b>4</b></div>
+          <div class="row"><span><i class="dot" style="background:var(--cancel)"></i>Cancelled</span><b>3</b></div>
+          <div class="row"><span><i class="dot" style="background:var(--returned)"></i>Returned</span><b>2</b></div>
+        </div>
+      </div>
+    </section>
+
+    <section class="card" aria-labelledby="h-stock">
+      <div class="card-head"><h2 id="h-stock">Stock to reorder</h2><a href="/stock?low=1">View all</a></div>
+      <ul class="stock tab-num" id="stock"></ul>
+      <p class="note">The black tick is the reorder level.</p>
+    </section>
+  </div>
+
+  <section class="card owner-only" id="mtd" aria-labelledby="h-mtd">
+    <div class="card-head"><h2 id="h-mtd">Month to date</h2><span class="asof">1 – 6 December</span></div>
+    <div class="mtd">
+      <div>
+        <div class="sub" style="margin:0">Profit so far</div>
+        <div class="profit tab-num">₱46,280</div>
+        <div class="sub" style="margin:0">Cash movement <b class="tab-num" style="color:var(--text)">+₱31,900</b></div>
+      </div>
+      <div class="bars tab-num" id="bars"></div>
+    </div>
+  </section>
+
+  <section class="card" aria-labelledby="h-road">
+    <div class="card-head"><h2 id="h-road">On the road now</h2><a href="/deliveries?status=ACTIVE">View all 4</a></div>
+    <p class="sub" style="margin-bottom:4px">Longest out first. The bar is time since the driver left; it turns amber after 3 hours.</p>
+    <ul class="road" id="road"></ul>
+  </section>
+</main>
+
+<script>
+const peso = n => '₱' + Math.round(n).toLocaleString('en-PH');
+// Deterministic sample series: sales wobble, collections lag them by a little.
+const all = Array.from({ length: 30 }, (_, i) => {
+  const s = 11000 + 5200 * Math.sin(i / 3.1) + (i % 7 === 5 ? -4000 : 0) + i * 120;
+  const c = s * (0.72 + 0.2 * Math.abs(Math.sin(i * 1.7)));
+  return { day: new Date(2026, 10, 7 + i), sales: Math.max(2500, s), got: Math.max(1800, Math.min(c, s)) };
+});
+all[29].sales = 18450; all[29].got = 14600;
+
+const svg = document.getElementById('chart'), tip = document.getElementById('tip'), wrap = document.getElementById('chartWrap');
+const W = 720, H = 230, L = 44, R = 8, T = 10, B = 28;
+let pts = all;
+function fmtDay(d) { return d.toLocaleDateString('en-PH', { day: 'numeric', month: 'short' }); }
+function draw() {
+  const max = Math.ceil(Math.max(...pts.map(p => p.sales)) / 5000) * 5000;
+  const x = i => L + (i * (W - L - R)) / (pts.length - 1);
+  const y = v => T + (1 - v / max) * (H - T - B);
+  const line = k => pts.map((p, i) => (i ? 'L' : 'M') + x(i).toFixed(1) + ' ' + y(p[k]).toFixed(1)).join(' ');
+  const gap = line('sales') + ' ' + pts.map((p, i) => 'L' + x(pts.length - 1 - i).toFixed(1) + ' ' + y(pts[pts.length - 1 - i].got).toFixed(1)).join(' ') + ' Z';
+  let g = '';
+  for (let v = 0; v <= max; v += max / 4) g += `<line x1="${L}" x2="${W - R}" y1="${y(v)}" y2="${y(v)}" stroke="#e8dedb" stroke-width="1"/><text x="${L - 8}" y="${y(v) + 4}" text-anchor="end">${v === 0 ? '0' : '₱' + v / 1000 + 'k'}</text>`;
+  const ticks = [0, Math.floor((pts.length - 1) / 2), pts.length - 1];
+  g += ticks.map(i => `<text x="${x(i)}" y="${H - 6}" text-anchor="${i === 0 ? 'start' : i === pts.length - 1 ? 'end' : 'middle'}">${fmtDay(pts[i].day)}</text>`).join('');
+  const last = pts.length - 1;
+  svg.innerHTML = g +
+    `<path d="${gap}" fill="#fbbc0566"/>` +
+    `<path class="draw" d="${line('sales')}" fill="none" stroke="var(--brand)" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round" pathLength="1400"/>` +
+    `<path class="draw" d="${line('got')}" fill="none" stroke="var(--collect)" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round" pathLength="1400"/>` +
+    `<circle cx="${x(last)}" cy="${y(pts[last].sales)}" r="4.5" fill="var(--brand)"/><circle cx="${x(last)}" cy="${y(pts[last].got)}" r="4.5" fill="var(--collect)"/>` +
+    `<line id="cross" y1="${T}" y2="${H - B}" stroke="#2b1b1b" stroke-width="1" stroke-dasharray="3 3" opacity="0"/>`;
+  svg._x = x; svg._y = y;
+}
+function show(i) {
+  const p = pts[i], cross = svg.querySelector('#cross'), sx = svg._x(i);
+  cross.setAttribute('x1', sx); cross.setAttribute('x2', sx); cross.setAttribute('opacity', 1);
+  tip.innerHTML = `<b>${fmtDay(p.day)}</b>Sales ${peso(p.sales)}<br>Collected ${peso(p.got)}<br>Not yet collected ${peso(p.sales - p.got)}`;
+  tip.style.left = (sx / W) * wrap.clientWidth + 'px'; tip.style.top = (svg._y(Math.max(p.sales, p.got)) / H) * svg.clientHeight - 10 + 'px'; tip.style.opacity = 1;
+}
+function hide() { tip.style.opacity = 0; const c = svg.querySelector('#cross'); if (c) c.setAttribute('opacity', 0); }
+svg.addEventListener('pointermove', e => { const r = svg.getBoundingClientRect(), px = ((e.clientX - r.left) / r.width) * W; show(Math.max(0, Math.min(pts.length - 1, Math.round(((px - L) / (W - L - R)) * (pts.length - 1))))); });
+svg.addEventListener('pointerleave', hide);
+let cursor = 0;
+svg.addEventListener('focus', () => { cursor = pts.length - 1; show(cursor); });
+svg.addEventListener('blur', hide);
+svg.addEventListener('keydown', e => { if (e.key === 'ArrowLeft') cursor = Math.max(0, cursor - 1); else if (e.key === 'ArrowRight') cursor = Math.min(pts.length - 1, cursor + 1); else return; e.preventDefault(); show(cursor); });
+function range(n) { pts = all.slice(-n); document.getElementById('g7').setAttribute('aria-pressed', n === 7); document.getElementById('g30').setAttribute('aria-pressed', n === 30); draw(); }
+document.getElementById('g7').onclick = () => range(7); document.getElementById('g30').onclick = () => range(30);
+range(30);
+
+// Ring and donut are drawn from server counts and amounts; the browser only scales them to angles.
+document.getElementById('ringArc').setAttribute('stroke-dasharray', (14600 / 18450) * 100 + ' 100');
+const slices = [['--done', 46], ['--active', 4], ['--cancel', 3], ['--returned', 2]];
+const total = slices.reduce((a, s) => a + s[1], 0); let off = 0, d = '<circle cx="18" cy="18" r="15.9155" fill="none" stroke="#efe8e5" stroke-width="4"/>';
+slices.forEach(([c, n]) => { const len = (n / total) * 100; d += `<circle cx="18" cy="18" r="15.9155" fill="none" stroke="var(${c})" stroke-width="4" stroke-dasharray="${Math.max(0, len - 1)} ${100 - Math.max(0, len - 1)}" stroke-dashoffset="${-off}"/>`; off += len; });
+document.getElementById('donut').innerHTML = d;
+
+const stock = [['Layer feed, 50 kg', 12, 40, 'bags'], ['Water jug, 20 L', 6, 15, 'pcs'], ['Nipple drinker', 80, 100, 'pcs']];
+document.getElementById('stock').innerHTML = stock.map(([n, q, r, u]) => { const max = r * 1.6; return `<li><div class="t"><b>${n}</b><span>${q} ${u}</span></div><div class="track" role="img" aria-label="${n}: ${q} ${u}, reorder level ${r}"><div class="fill low" style="width:${(q / max) * 100}%"></div><i class="mark" style="left:${(r / max) * 100}%"></i></div></li>`; }).join('');
+
+const mtd = [['Net sales', 236400, 'var(--brand)'], ['Collected', 198200, 'var(--collect)'], ['Stock purchases', 121500, '#8a7675'], ['Other expenses', 18900, '#8a7675']];
+const mm = Math.max(...mtd.map(m => m[1]));
+document.getElementById('bars').innerHTML = mtd.map(([n, v, c]) => `<div class="r"><span>${n}</span><div class="track"><div class="fill" style="width:${(v / mm) * 100}%;background:${c}"></div></div><span class="v">${peso(v)}</span></div>`).join('');
+
+const road = [
+  ['DEL-0053', 'Santos Egg Supply', 'Numancia', 'Mario D.', 'Antique', 'Cash on delivery', 3900, 205],
+  ['DEL-0054', 'Reyes Farm', 'Banga', 'Joel R.', 'Aklan', 'Bank transfer, paid', 4850, 140],
+  ['DEL-0055', 'Lopez Poultry', 'Kalibo', 'Mario D.', 'Aklan', 'Cash on delivery', 6200, 85],
+  ['DEL-0056', 'Dela Cruz Layers', 'Makato', 'Ben A.', 'Aklan', 'Cash on delivery', 2150, 25]];
+const truck = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 7h11v9H3zM14 10h4l3 3v3h-7"/><circle cx="7" cy="17.5" r="1.5"/><circle cx="17" cy="17.5" r="1.5"/></svg>';
+document.getElementById('road').innerHTML = road.map(([c, n, d, drv, br, pay, amt, min]) => {
+  const late = min > 180, h = Math.floor(min / 60), m = min % 60, out = (h ? h + ' h ' : '') + m + ' min';
+  return `<li><a class="row" href="#"><span class="icon" style="background:${late ? 'var(--low-bg)' : 'var(--active-bg)'};color:${late ? 'var(--low-fg)' : 'var(--active)'}">${truck}</span>
+  <span><span class="code">${c}</span> <span class="branch">${br}</span><span class="cust" style="display:block">${n}</span><span class="meta">${d} · Driver ${drv}</span></span>
+  <span class="time ${late ? 'late' : ''}"><span><b>Out ${out}</b>${late ? ' · out a while' : ''}</span><span class="track" role="img" aria-label="Out ${out} of 4 hours shown"><span class="fill" style="width:${Math.min(100, (min / 240) * 100)}%"></span></span></span>
+  <span class="amt tab-num"><b>${peso(amt)}</b><span>${pay}</span></span></a></li>`; }).join('');
+
+const owner = document.getElementById('r-owner'), asst = document.getElementById('r-asst'), mtdEl = document.getElementById('mtd');
+function role(o) { owner.setAttribute('aria-pressed', o); asst.setAttribute('aria-pressed', !o); mtdEl.hidden = !o; }
+owner.onclick = () => role(true); asst.onclick = () => role(false);
+</script>
+</body>
+</html>

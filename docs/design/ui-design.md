@@ -42,11 +42,12 @@ Logo: [`assets/ausan-poultry-system-logo.png`](../../assets/ausan-poultry-system
 Sampled from the logo and rounded to a usable scale.
 
 | Token | Light | Dark | Use |
+| chart-collections | #805E00 dark yolk | #805E00 | collections bars on the light dashboard chart, paired with the Sales label and data table |
 |---|---|---|---|
 | `brand` | `#9B010B` comb red | `#FF8A8F` | primary buttons, active nav, links, headings |
 | `brand-hover` | `#7A0008` | `#FFA6AA` | hover, pressed |
 | `brand-bright` | `#E60012` | `#E60012` | decoration and large accents only |
-| `accent` | `#FBBC05` yolk | `#FBBC05` | highlights and chart second series (no longer the active-nav bar); **dark text on it, never white, never as text on white** |
+| `accent` | `#FBBC05` yolk | `#FBBC05` | highlights only (no longer the active-nav bar); **dark text on it, never white, never as text on white** |
 | `bg` | `#FAF7F5` | `#171112` | page |
 | `surface` | `#FFFFFF` | `#221A1B` | cards, tables |
 | `text` | `#2B1B1B` | `#F5ECEA` | body |
@@ -108,15 +109,23 @@ Routes: `/login`, `/change-password`, `/`, `/deliveries`, `/deliveries/new`, `/d
 ### 7.1 Sign in
 Badge beside (phone: above) username and password. In demo mode, below the form and an *Or try the demo* divider, one plain row per role is a single button, *Sign in as Owner* / *Sign in as Assistant*: it fills the form and signs in (one click, no fill-then-submit step). Each row also shows what the role can do and its public username and password as quiet monospace text. Red appears only on hover, focus and the arrow; no icons, badges or pills. `401`: one generic message. `429`: disable and count down `Retry-After`. `mustChangePassword`: go to the password form and block everything else.
 
+The shared authentication card is capped at 920 px, with a slight width bias toward the form on tablet and desktop. It stays content-height driven so ordinary desktop viewports fit without clipping controls on shorter screens.
+
 ### 7.2 Dashboard
+Each card answers one question; charts carry the shape and exact values appear on hover, on focus and in a table.
 ```
-[Net sales today] [Collected today] [Active deliveries] [Low stock]
-[Month to date: sales, collected, cash movement*, profit*]  [Inventory value*]
-[Sales vs collections chart]                [Money still held]
-[Low-stock list]                            [Deliveries on the road]
+[Sales and collections: sentence + 7/30 day line chart]   [Needs attention: 3 rows]
+[Collected today ring] [Deliveries by status donut] [Stock to reorder bars]
+[Month to date: profit + comparison bars]*
+[On the road now: longest out first]
 * owner only
 ```
-Sources: `reports/dashboard`, `reports/series`, `deliveries/summary`, `deliveries?status=ACTIVE`, `stock/summary?lowOnly=true`. Each tile links to its filtered list.
+- **Sales and collections:** "₱X sold today, ₱Y collected." above two lines; the area where sales are above collections is shaded yellow. Left/right arrows read a day, Escape clears. *View daily figures* keeps the exact table.
+- **Needs attention:** deliveries on the road, products low on stock, money still held; says "All clear" when none need action.
+- **Collected today / Deliveries by status / Stock to reorder:** a ring, a donut with a counted legend, and bars with a tick at the reorder level (red at or below it).
+- **On the road now:** each row shows code, branch, customer, destination, driver, payment method and amount, plus time out as a bar; amber and "out a while" after 3 hours. Whole row links to the delivery.
+- Charts are hand-written SVG (no chart library). The browser scales server numbers to pixels and angles only: no printed difference, total or percentage is computed in the UI.
+Sources: `reports/dashboard`, `reports/series`, `deliveries/summary`, `deliveries?status=ACTIVE`, `stock/summary?lowOnly=true`. Plan and mockup: [dashboard-redesign-plan.md](dashboard-redesign-plan.md).
 
 ### 7.3 New delivery (most important)
 Steps on one page: **branch → packages and quantities → customer, destination, driver, start time → payment method → review**.

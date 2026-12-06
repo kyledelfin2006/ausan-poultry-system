@@ -14,7 +14,7 @@ or edit the catalog or users). The React frontend lives in `frontend/` (foundati
 
 ## Stack
 
-Java 25, Spring Boot 4.1, Maven (always `./mvnw`), PostgreSQL 17, Flyway, Spring Data JPA with Hibernate
+Java 25, Spring Boot 4.2.0, Maven (always `./mvnw`), PostgreSQL 17, Flyway, Spring Data JPA with Hibernate
 `ddl-auto: validate`, Spring Security (stateless JWT), springdoc OpenAPI, Spring REST Docs, Actuator + Prometheus.
 Tests: JUnit 5, Mockito, AssertJ, Testcontainers, ArchUnit, JaCoCo. The shell is PowerShell on Windows; Bash also works.
 

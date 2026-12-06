@@ -5,6 +5,7 @@ import { afterAll, afterEach, beforeAll } from 'vitest';
 import { server } from './server';
 import { resetStockStore } from './stockFixtures';
 import { resetDeliveryStore } from './deliveryFixtures';
+import { resetFinanceStore } from './financeFixtures';
 
 beforeAll(() => server.listen({ onUnhandledFrame: 'error' }));
 afterEach(() => {
@@ -13,6 +14,7 @@ afterEach(() => {
   sessionStorage.clear();
   resetStockStore();
   resetDeliveryStore();
+  resetFinanceStore();
 });
 afterAll(() => server.close());
 

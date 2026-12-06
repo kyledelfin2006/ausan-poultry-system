@@ -4,6 +4,7 @@ import { setupServer } from 'msw/node';
 import type { Me } from '@/api/types';
 import { stockHandlers } from './stockFixtures';
 import { deliveryHandlers } from './deliveryFixtures';
+import { financeHandlers } from './financeFixtures';
 
 export const ownerMe: Me = {
   id: 1,
@@ -55,4 +56,4 @@ export const demoOn = http.get('*/api/demo', () =>
   }),
 );
 
-export const server = setupServer(...signInAs(ownerMe), demoOff, ...stockHandlers, ...deliveryHandlers);
+export const server = setupServer(...signInAs(ownerMe), demoOff, ...stockHandlers, ...deliveryHandlers, ...financeHandlers);
