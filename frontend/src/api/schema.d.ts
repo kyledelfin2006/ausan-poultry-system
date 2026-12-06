@@ -132,6 +132,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/deliveries/quote": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["quote"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/deliveries/summary": {
         parameters: {
             query?: never;
@@ -254,6 +270,22 @@ export interface paths {
         get: operations["status"];
         put?: never;
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/demo/clear": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["clear"];
         delete?: never;
         options?: never;
         head?: never;
@@ -831,6 +863,14 @@ export interface components {
             quantity?: number;
             unitPrice?: number;
         };
+        DeliveryQuote: {
+            /** Format: int64 */
+            fromBranchId?: number;
+            lines?: components["schemas"]["DeliveryLine"][];
+            products?: components["schemas"]["QuoteProduct"][];
+            shortfall?: boolean;
+            total?: number;
+        };
         DeliveryReceipt: {
             cancelReason?: string;
             code?: string;
@@ -1129,6 +1169,23 @@ export interface components {
             period?: components["schemas"]["Period"];
             points?: components["schemas"]["ProfitPoint"][];
             totals?: components["schemas"]["ProfitPoint"];
+        };
+        QuoteBody: {
+            /** Format: int64 */
+            fromBranchId: number;
+            lines: components["schemas"]["LineBody"][];
+        };
+        QuoteProduct: {
+            /** Format: int64 */
+            available?: number;
+            /** Format: int64 */
+            productId?: number;
+            productName?: string;
+            /** Format: int64 */
+            required?: number;
+            /** Format: int64 */
+            shortfall?: number;
+            unit?: string;
         };
         ReceiptLine: {
             costOfGoods?: number;
@@ -1825,6 +1882,71 @@ export interface operations {
             };
         };
     };
+    quote: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["QuoteBody"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DeliveryQuote"];
+                };
+            };
+            /** @description Invalid input: `VALIDATION_FAILED` (body fields) or `BAD_REQUEST` (unreadable body, bad parameter). */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Missing, invalid, expired or revoked token. Empty body. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Authenticated, but the role may not do this. Empty body. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description A referenced record does not exist (`NOT_FOUND`). */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description A business rule forbids it (`RULE_VIOLATION`). */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
     deliveriesSummary: {
         parameters: {
             query?: {
@@ -2265,6 +2387,58 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["DemoStatus"];
+                };
+            };
+        };
+    };
+    clear: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DemoStatus"];
+                };
+            };
+            /** @description Missing, invalid, expired or revoked token. Empty body. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Authenticated, but the role may not do this. Empty body. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description A referenced record does not exist (`NOT_FOUND`). */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Clashes with current state or existing data (`CONFLICT` or `DATA_CONFLICT`). */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
                 };
             };
         };

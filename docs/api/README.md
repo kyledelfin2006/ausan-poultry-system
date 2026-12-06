@@ -40,12 +40,12 @@ Base URL `http://localhost:8080`. Every endpoint except `POST /api/auth/login` a
 | Users | `/api/users` (create, list, patch, reset password) | yes | 403 |
 | Audit | `GET /api/audit` | yes | 403 |
 | Demo | `GET /api/demo` (public: demo mode on or off, and its logins) | yes | yes |
-| Demo | `POST /api/demo/reset` (demo profile only; 404 otherwise) | yes | 403 |
+| Demo | `POST /api/demo/reset`, `POST /api/demo/clear` (demo profile only; 404 otherwise) | yes | 403 |
 | Catalog | `/api/products`, `/api/branches`, `/api/packages` | read and write | read only |
 | Stock | `POST /api/stock/movements`, `GET balances`, `GET movements`, `GET summary` | all types, with costs | PURCHASE, DONATION, USAGE; no OPENING or ADJUSTMENT; costs only on own purchases |
 | Reorder levels | `GET/PUT/DELETE /api/stock/reorder-levels` | yes | read only |
 | Finance | `POST /api/finance/expenses`, `GET /api/finance/entries` | all types | expenses; reads sales and collections only |
-| Deliveries | `POST`, `GET`, `GET summary`, `POST {id}/done` | yes | yes |
+| Deliveries | `POST`, `POST quote`, `GET`, `GET summary`, `POST {id}/done` | yes | yes |
 | Deliveries | `POST {id}/cancel`, `{id}/return`, `{id}/refund`, `GET {id}/receipt` | yes | 403 |
 | Reports | `summary`, `dashboard`, `series` (+ `.csv`) | all fields | sales and collections only |
 | Reports | `profit`, `profit-series`, `inventory-value` (+ `.csv`) | yes | 403 |

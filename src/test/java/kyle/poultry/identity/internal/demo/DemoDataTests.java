@@ -92,4 +92,38 @@ class DemoDataTests {
         Callable<Integer> delete = () -> jdbc.update("delete from audit_log");
         assertThat(org.assertj.core.api.Assertions.catchThrowable(delete::call)).isNotNull();
     }
+
+    /**
+     * Clearing empties every business table (deliveries, stock, money, sample audit history) so every quantity is 0,
+     * keeps what a fresh install has (the catalog with the named branches, and both accounts so someone can sign in),
+     * and ends every session. Afterwards the defaults are restored so test order does not matter.
+     *
+     * @throws Exception if a call fails
+     */
+    @Test
+    void clearLeavesAnEmptySystemWithTheAccountsAndCatalog() throws Exception {
+        var api = api();
+        String owner = api.login(DemoMode.OWNER.username(), DemoMode.OWNER.password());
+        String assistant = api.login(DemoMode.ASSISTANT.username(), DemoMode.ASSISTANT.password());
+        assertThat(api.call("POST", "/api/demo/clear", assistant, null).statusCode()).isEqualTo(403);
+        assertThat(count("select count(*) from delivery")).isPositive();
+
+        assertThat(api.call("POST", "/api/demo/clear", owner, null).statusCode()).isEqualTo(200);
+
+        // Every earlier session is over.
+        assertThat(api.call("GET", "/api/auth/me", owner, null).statusCode()).isEqualTo(401);
+        for (String table : new String[] {"delivery", "stock_movement", "stock_balance", "financial_entry", "stock_reorder_level"})
+            assertThat(count("select count(*) from " + table)).as(table).isZero();
+        assertThat(count("select count(*) from app_user")).isEqualTo(2);
+        assertThat(count("select count(*) from product")).isEqualTo(6);
+        assertThat(jdbc.queryForList("select name from branch order by id", String.class)).containsExactly("Aklan Branch", "Antique Branch");
+
+        String fresh = api.login(DemoMode.OWNER.username(), DemoMode.OWNER.password());
+        assertThat(api.call("GET", "/api/deliveries/summary", fresh, null).body()).contains("\"total\":0");
+        assertThat(api.call("GET", "/api/stock/summary?lowOnly=true", fresh, null).body()).isEqualTo("[]");
+
+        // Put the defaults back for the other test in this class.
+        assertThat(api.call("POST", "/api/demo/reset", fresh, null).statusCode()).isEqualTo(200);
+        assertSeededState();
+    }
 }

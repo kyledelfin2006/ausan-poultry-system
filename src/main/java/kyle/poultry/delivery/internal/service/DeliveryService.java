@@ -5,6 +5,8 @@ import kyle.poultry.delivery.internal.model.CreateResult;
 import kyle.poultry.delivery.internal.model.LineRequest;
 import kyle.poultry.delivery.internal.model.StatusCounts;
 import kyle.poultry.delivery.internal.model.DeliveryLine;
+import kyle.poultry.delivery.internal.model.DeliveryQuote;
+import kyle.poultry.delivery.internal.model.QuoteProduct;
 import kyle.poultry.delivery.internal.model.DeliveryStatus;
 import kyle.poultry.delivery.internal.model.DeliveryView;
 import kyle.poultry.delivery.internal.persistence.Delivery;
@@ -21,6 +23,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.TreeMap;
 import kyle.poultry.catalog.api.CatalogApi;
+import kyle.poultry.catalog.api.model.ProductView;
 import kyle.poultry.finance.api.FinanceApi;
 import kyle.poultry.finance.api.model.PaymentMethod;
 import kyle.poultry.identity.api.model.Actor;
@@ -213,10 +216,80 @@ public class DeliveryService {
         if (startedAt.isAfter(now)) throw new RuleViolation("Start time cannot be in the future");
         BusinessDatePolicy.requireAllowed(startedAt.atZone(clock.getZone()).toLocalDate(), actor.can(Capability.BACKDATE_FREELY), clock);
 
+        var priced = priceLines(r.lines());
+        var lines = priced.lines();
+        Map<Long, Long> productQuantities = priced.productQuantities();
+
+        // Human-readable code from a database sequence, so concurrent deliveries never collide.
+        String code = "DLV-%d-%04d".formatted(now.atZone(clock.getZone()).getYear(), deliveries.nextCodeNumber());
+        var delivery = deliveries.save(Delivery.open(code, r.customerName().strip(), r.driverName().strip(), r.fromBranchId(),
+                r.destination().strip(), startedAt, r.paymentMethod(), lines, actor.userId(), now));
+
+        var source = new SourceRef(SOURCE_TYPE, delivery.id());
+        LocalDate on = startedAt.atZone(clock.getZone()).toLocalDate();
+
+        // Stock first: if there is not enough, this throws and the whole transaction (delivery included) rolls back.
+        var movements = stock.deduct(productQuantities.entrySet().stream()
+                .map(e -> new StockLine(e.getKey(), e.getValue())).toList(), r.fromBranchId(), source, on, actor);
+        BigDecimal costOfGoods = movements.stream().map(MovementView::totalCost).reduce(BigDecimal.ZERO, BigDecimal::add);
+
+        // Money: revenue, the cost of what left the shelf (at weighted average cost), and the payment received.
+        finance.recordSale(delivery.total(), on, source, actor);
+        finance.recordCostOfGoods(costOfGoods, on, source, actor);
+        finance.recordPayment(delivery.total(), r.paymentMethod(), on, source, actor);
+        return view(delivery);
+    }
+
+    /**
+     * Prices a delivery without creating it: the lines and total exactly as {@link #create} would store them, and
+     * the stock every product needs from the branch against what it holds now. Read-only; nothing is reserved.
+     *
+     * @param fromBranchId branch whose stock would be used
+     * @param lineRequests the package lines
+     * @return the quote
+     * @throws RuleViolation     for no lines, a duplicate package, a non-positive quantity or price, or a price with
+     *                           more than 2 decimals
+     * @throws NotFoundException when the branch or a package is missing or inactive
+     */
+    @Transactional(readOnly = true)
+    public DeliveryQuote quote(long fromBranchId, List<LineRequest> lineRequests) {
+        if (lineRequests == null || lineRequests.isEmpty()) throw new RuleViolation("A delivery needs at least one package");
+        catalog.requireActiveBranch(fromBranchId);
+        var priced = priceLines(lineRequests);
+        // Names and units come from the catalog; a package may hold a product that has since been deactivated.
+        Map<Long, ProductView> catalogProducts = new HashMap<>();
+        for (ProductView p : catalog.products()) catalogProducts.put(p.id(), p);
+        var products = new ArrayList<QuoteProduct>();
+        for (var need : priced.productQuantities().entrySet()) {
+            long productId = need.getKey();
+            long required = need.getValue();
+            long available = stock.balance(productId, fromBranchId);
+            ProductView product = catalogProducts.get(productId);
+            products.add(new QuoteProduct(productId, product == null ? "Product " + productId : product.name(),
+                    product == null ? "" : product.unit(), required, available, Math.max(0, required - available)));
+        }
+        boolean shortfall = products.stream().anyMatch(p -> p.shortfall() > 0);
+        return new DeliveryQuote(fromBranchId, priced.lines(), Delivery.totalOf(priced.lines()), products, shortfall);
+    }
+
+    /** Priced lines and the products they contain (product id to units), in ascending product id for stock locking. */
+    private record PricedLines(List<DeliveryLine> lines, Map<Long, Long> productQuantities) {}
+
+    /**
+     * Validates and prices package lines. Shared by {@link #create} and {@link #quote} so a quote can never price
+     * differently from the delivery it becomes.
+     *
+     * @param lineRequests the requested lines
+     * @return the priced lines and the product quantities they need
+     * @throws RuleViolation     for a non-positive quantity or price, a duplicate package, more than 2 decimals, or a
+     *                           quantity too large to count
+     * @throws NotFoundException when a package is missing or inactive
+     */
+    private PricedLines priceLines(List<LineRequest> lineRequests) {
         var lines = new ArrayList<DeliveryLine>();
         Map<Long, Long> productQuantities = new TreeMap<>();   // product id -> units to take out of the branch
         var seenPackages = new HashSet<Long>();
-        for (LineRequest l : r.lines()) {
+        for (LineRequest l : lineRequests) {
             if (l.quantity() <= 0) throw new RuleViolation("Package quantity must be positive");
             if (!seenPackages.add(l.packageId())) throw new RuleViolation("Package " + l.packageId() + " is listed twice");
             var pkg = catalog.requireActivePackage(l.packageId());
@@ -238,25 +311,7 @@ public class DeliveryService {
                 throw new RuleViolation("The quantity is too large");
             }
         }
-
-        // Human-readable code from a database sequence, so concurrent deliveries never collide.
-        String code = "DLV-%d-%04d".formatted(now.atZone(clock.getZone()).getYear(), deliveries.nextCodeNumber());
-        var delivery = deliveries.save(Delivery.open(code, r.customerName().strip(), r.driverName().strip(), r.fromBranchId(),
-                r.destination().strip(), startedAt, r.paymentMethod(), lines, actor.userId(), now));
-
-        var source = new SourceRef(SOURCE_TYPE, delivery.id());
-        LocalDate on = startedAt.atZone(clock.getZone()).toLocalDate();
-
-        // Stock first: if there is not enough, this throws and the whole transaction (delivery included) rolls back.
-        var movements = stock.deduct(productQuantities.entrySet().stream()
-                .map(e -> new StockLine(e.getKey(), e.getValue())).toList(), r.fromBranchId(), source, on, actor);
-        BigDecimal costOfGoods = movements.stream().map(MovementView::totalCost).reduce(BigDecimal.ZERO, BigDecimal::add);
-
-        // Money: revenue, the cost of what left the shelf (at weighted average cost), and the payment received.
-        finance.recordSale(delivery.total(), on, source, actor);
-        finance.recordCostOfGoods(costOfGoods, on, source, actor);
-        finance.recordPayment(delivery.total(), r.paymentMethod(), on, source, actor);
-        return view(delivery);
+        return new PricedLines(lines, productQuantities);
     }
 
     /**

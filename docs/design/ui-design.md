@@ -46,7 +46,7 @@ Sampled from the logo and rounded to a usable scale.
 | `brand` | `#9B010B` comb red | `#FF8A8F` | primary buttons, active nav, links, headings |
 | `brand-hover` | `#7A0008` | `#FFA6AA` | hover, pressed |
 | `brand-bright` | `#E60012` | `#E60012` | decoration and large accents only |
-| `accent` | `#FBBC05` yolk | `#FBBC05` | highlights, active-nav bar, chart second series; **dark text on it, never white, never as text on white** |
+| `accent` | `#FBBC05` yolk | `#FBBC05` | highlights and chart second series (no longer the active-nav bar); **dark text on it, never white, never as text on white** |
 | `bg` | `#FAF7F5` | `#171112` | page |
 | `surface` | `#FFFFFF` | `#221A1B` | cards, tables |
 | `text` | `#2B1B1B` | `#F5ECEA` | body |
@@ -54,6 +54,7 @@ Sampled from the logo and rounded to a usable scale.
 | `border` | `#E8DEDB` | `#3A2D2E` | dividers and card edges only (1.3:1, decorative) |
 | `border-strong` | `#8A7675` | `#7A6A6B` | input, select and checkbox edges (4.3:1 and 3.3:1, meets WCAG 1.4.11's 3:1) |
 | `focus` | `#9B010B` | `#FF8A8F` | 2 px focus ring with 2 px offset (8.2:1 on `bg`); white on `brand` surfaces such as the sidebar, where red would vanish |
+| `nav-current-bg` / `nav-current-ink` | `#FAF7F5` / `#9B010B` | page bg / `brand` | the current page in navigation: page colour and brand ink, attached to the container edge (8.2:1) |
 
 On `brand`, text is white in light mode and `#171112` in dark mode. Measured pairs (WCAG 2.2): `text-muted` on `bg` 6.3:1, `brand` on `bg` 8.2:1, white on `brand` 8.7:1, dark `text-muted` on dark `surface` 7.5:1, `accent` bar on `brand` 5.1:1. `accent` on white is only 1.7:1, so it is never text, a focus ring or the only indicator on a light surface. `border` fails 3:1 and is never the only edge of a control.
 
@@ -105,7 +106,7 @@ Routes: `/login`, `/change-password`, `/`, `/deliveries`, `/deliveries/new`, `/d
 ## 7. Key screens
 
 ### 7.1 Sign in
-Badge beside (phone: above) username and password. In demo mode a *Demo accounts* box lists the demo logins with a button that fills the form. `401`: one generic message. `429`: disable and count down `Retry-After`. `mustChangePassword`: go to the password form and block everything else.
+Badge beside (phone: above) username and password. In demo mode, below the form and an *Or try the demo* divider, one plain row per role is a single button, *Sign in as Owner* / *Sign in as Assistant*: it fills the form and signs in (one click, no fill-then-submit step). Each row also shows what the role can do and its public username and password as quiet monospace text. Red appears only on hover, focus and the arrow; no icons, badges or pills. `401`: one generic message. `429`: disable and count down `Retry-After`. `mustChangePassword`: go to the password form and block everything else.
 
 ### 7.2 Dashboard
 ```
@@ -120,8 +121,7 @@ Sources: `reports/dashboard`, `reports/series`, `deliveries/summary`, `deliverie
 ### 7.3 New delivery (most important)
 Steps on one page: **branch → packages and quantities → customer, destination, driver, start time → payment method → review**.
 - Package cards show name, price and contents; optional price override per line.
-- A side panel adds up the products needed against the branch's balances and flags shortfalls before submit (advisory; the server decides).
-- The browser does not do money arithmetic ([guide](../api/integration-guide.md#4-money-dates-numbers)), and no endpoint quotes a total. So the review lists each line's price and quantity and the total appears from the server after saving. See open question 1.
+- The review is priced by the server (`POST /api/deliveries/quote`): lines, total, and every product needed against the branch's balance with shortfalls flagged before submit (advisory; creating still decides). The browser does no money arithmetic ([guide](../api/integration-guide.md#4-money-dates-numbers)).
 - One `Idempotency-Key` per submission, reused on retry. `409 CONFLICT`: nothing was saved, refresh balances and keep the form.
 
 ### 7.4 Deliveries list and detail
@@ -131,7 +131,7 @@ Status tabs with counts; filters for branch, customer and dates; newest first, p
 Overview: product rows with a quantity per branch, total, low badge. Record movement: pick the type first, then only its fields; usage is typed as a positive number and sent negative. Adjustments require a reason. History is read-only. Average cost is owner only.
 
 ### 7.6 Finance, reports, catalog, admin
-Ledger: date and type filters, in/out shown by words and arrows from the entry type, reversals linked to originals, CSV button. Reports: period picker (max 366 days), figures kept separate and each explained in one line (sales, collected, cash movement, profit). Catalog: deactivate, never delete; package contents locked after creation. Users: temporary password flow. Audit: filterable, read-only. Settings: profile, password, sign out; in demo mode (`GET /api/demo`) a *Demo data* section where the owner can *Reset data to default*: an outlined danger button, a confirmation naming everything that is deleted, the word RESET typed to enable it, then everyone is signed out. Assistants see that only the owner can reset; outside demo mode the section is absent. A *Demo data* pill in the top bar marks a demo server.
+Ledger: date and type filters, in/out shown by words and arrows from the entry type, reversals linked to originals, CSV button. Reports: period picker (max 366 days), figures kept separate and each explained in one line (sales, collected, cash movement, profit). Catalog: deactivate, never delete; package contents locked after creation. Users: temporary password flow. Audit: filterable, read-only. Settings: profile, password, sign out; in demo mode (`GET /api/demo`) a *Demo data* section as a plain settings list of two rows, each a one-sentence description with a compact button on the right: *Start over with sample data* / *Reset data to default* (type RESET) and, second and outlined in danger red, *Start from zero* / *Clear all data* (type CLEAR; keeps the demo accounts and catalog, every quantity and amount becomes 0). Each confirmation lists what is kept and removed, then everyone is signed out and the sign-in page says what happened. Assistants see that only the owner can reset; outside demo mode the section is absent. A *Demo data* pill in the top bar marks a demo server.
 
 ### 7.7 Every screen
 Loading skeletons; illustrated empty state with the next action; `VALIDATION_FAILED` mapped to fields; `detail` shown for `409`/`422`; request id on unexpected errors; buttons disabled while saving.

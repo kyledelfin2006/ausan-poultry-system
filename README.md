@@ -17,7 +17,7 @@
 </p>
 
 <p align="center">
-  <img src="assets/readme/ausan-demo.gif" alt="Ausan in demo mode: sign in with a demo account, the app frame, Settings, and resetting the demo data" width="860">
+  <img src="assets/readme/ausan-demo.gif" alt="Ausan in demo mode: one-click demo sign-in, stock at the Aklan and Antique branches, recording a purchase, creating a server-priced delivery, the deliveries list, a delivery's timeline, the demo data settings, and the phone layout" width="860">
 </p>
 
 > **Try Ausan:** `docker compose -f compose.demo.yaml up` ([details](#run-with-docker-offline)), open <http://localhost:8080> and sign in with the public [demo accounts](#demo-accounts). It seeds stock at both branches, deliveries in every state and a low-stock alert, and the owner can reset everything from **Settings**. No public instance is deployed yet; run it locally with the [Quick Start](#quick-start).
@@ -26,7 +26,7 @@
 
 ## Project Overview
 
-The **Ausan Poultry System** is the backend for the Ausan Poultry Farm business. Despite the name, Ausan is a **trading business**, not a farm: it buys cages, chickens, nipples, feeders, feed bags and water jugs from suppliers and resells them in pre-set **packages** through **deliveries**, across two branches. Currency is PHP.
+The **Ausan Poultry System** is the backend for the Ausan Poultry Farm business. Despite the name, Ausan is a **trading business**, not a farm: it buys cages, chickens, nipples, feeders, feed bags and water jugs from suppliers and resells them in pre-set **packages** through **deliveries**, across two branches: **Aklan Branch** and **Antique Branch**. Currency is PHP.
 
 Before the system, stock, deliveries and money lived in paper logs, notepads and phone calls. The system replaces them with one shared record: a paid delivery creates the stock movement, the sale, the cost of goods and the payment in a single transaction, and nothing saved is ever edited or deleted, so the owner can audit the history.
 
@@ -55,7 +55,7 @@ Before the system, stock, deliveries and money lived in paper logs, notepads and
   - [Frontend (development)](#frontend-development)
 - [Demo Accounts](#demo-accounts)
   - [What the demo data contains](#what-the-demo-data-contains)
-  - [Reset data to default](#reset-data-to-default)
+  - [Reset data to default, or clear all data](#reset-data-to-default-or-clear-all-data)
 - [Configuration & Secrets Management](#configuration--secrets-management)
   - [Environment Variables](#environment-variables)
   - [CI/CD Secrets](#cicd-secrets)
@@ -250,19 +250,26 @@ These **public demo accounts** exist only when the server runs with the `demo` p
 | `OWNER` | `owner` | `demo-owner-pass` | Everything, including cost, profit, users and **Reset data to default** | [Docker](#run-with-docker-offline) or [Run with demo data](#run-with-demo-data): seeded on first start |
 | `ASSISTANT` | `assistant` | `demo-assistant-pass` | Record purchases, deliveries and expenses; no cost, profit or owner actions | Same run, seeded together with the owner |
 
-The sign-in page lists both accounts with a **Use owner** / **Use assistant** button that fills the form (frame 1 of the GIF above).
+Below the sign-in form, **Sign in as Owner** and **Sign in as Assistant** sign in with one click, and show the credentials for anyone who prefers to type them (frame 1 of the GIF above).
 
 ### What the demo data contains
 
 Every record is created through the normal services, so stock, weighted average cost and both ledgers are consistent:
 
-- Purchases at Branch 1 and Branch 2 (chickens, cages, nipples, feeders, feed), plus a water-jug purchase by the assistant.
+- Purchases at Aklan Branch and Antique Branch (chickens, cages, nipples, feeders, feed), plus a water-jug purchase by the assistant.
 - Five deliveries covering every state: two done, one on the road, one cancelled with the full payment still held, and one returned with a partial refund (₱130,000.00 still held in total).
 - Two expenses (weekly wages, truck fuel) and a water-jug reorder level above its balance, so the low-stock alert shows.
 
-### Reset data to default
+### Reset data to default, or clear all data
 
-Signed in as the demo owner, open **Settings > Demo data > Reset data to default** and type `RESET` to confirm. The server drops and rebuilds the whole schema with Flyway, seeds the defaults again and signs everyone out (`POST /api/demo/reset`). Assistants cannot reset. Outside demo mode the section is hidden and the endpoint answers 404, and the app refuses to start with `demo` and `prod` together. Details: [operations](docs/operations.md#7a-demo-mode-never-on-a-production-database), [decision 9](docs/architecture/decisions.md).
+Signed in as the demo owner, open **Settings > Demo data**. Two actions sit side by side:
+
+| Action | Keeps | Removes | Confirm by typing |
+| --- | --- | --- | --- |
+| **Reset data to default** | the two demo accounts, the catalog, fresh sample data | everything recorded since | `RESET` |
+| **Clear all data** | the two demo accounts, the catalog (products, branches, packages) | all deliveries, stock, payments, expenses and the audit history: every quantity and amount becomes 0 | `CLEAR` |
+
+Both drop and rebuild the schema with Flyway and sign everyone out (`POST /api/demo/reset`, `POST /api/demo/clear`); the sign-in page then says what happened. Assistants cannot do either. Outside demo mode the section is hidden and both endpoints answer 404, and the app refuses to start with `demo` and `prod` together. Details: [operations](docs/operations.md#7a-demo-mode-never-on-a-production-database), [decision 9](docs/architecture/decisions.md).
 
 ## Configuration & Secrets Management
 
@@ -465,14 +472,16 @@ Repo map:
 
 ```
 AGENTS.md, CLAUDE.md             rules and architecture briefing for AI agents and new contributors
-assets/                          logo
+assets/                          logo, small icon, README GIF
 docs/product.md                  what it does, roles, user flow, glossary
 docs/architecture/               overview, data model, ledgers and concurrency, key flows, decisions
 docs/api/                        integration guide, conventions, rules, errors, openapi.json
+docs/design/                     UI design, components and states, plan, and the to-do plan for remaining phases
+frontend/                        React UI (served by the Spring Boot app in the Docker image)
 docs/security.md                 threat model, controls, observability
 docs/operations.md               deploy, backup, restore, troubleshooting
 docs/testing.md                  quality gates, test conventions
-scripts/                         backup and restore
+scripts/                         backup, restore, deploy, offline demo run
 src/main/java/kyle/poultry/      application modules
 src/test/java/kyle/poultry/      tests
 ```

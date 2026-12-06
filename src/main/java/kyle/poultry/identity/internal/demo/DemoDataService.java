@@ -70,37 +70,62 @@ public class DemoDataService {
      */
     public void seed() {
         requireEnabled();
-        seed(0);
+        seed(0, true);
     }
 
     /**
-     * Seeds with the given token version on every account.
+     * Creates the demo accounts with the given token version and, when asked, every module's sample data.
      *
-     * @param tokenVersion the version every seeded account starts at
+     * @param tokenVersion   the version every account starts at
+     * @param withSampleData false for a cleared database: accounts only, every quantity and amount at 0
      */
-    private void seed(int tokenVersion) {
+    private void seed(int tokenVersion, boolean withSampleData) {
         transactions.executeWithoutResult(status -> {
             // Owner first so the owner is user id 1 after every reset.
             Actor owner = create(DemoMode.OWNER);
             Actor assistant = create(DemoMode.ASSISTANT);
             var accounts = new DemoAccounts(owner, assistant);
-            steps.forEach(step -> step.seed(accounts));
-            // Recreated accounts reuse the old ids, so tokens are told apart by version instead (see reset()).
+            if (withSampleData) steps.forEach(step -> step.seed(accounts));
+            // Recreated accounts reuse the old ids, so tokens are told apart by version instead (see rebuild()).
             if (tokenVersion > 0) jdbc.update("update app_user set token_version = ?", tokenVersion);
         });
-        log.info("Seeded demo data with {} module steps", steps.size());
+        log.info(withSampleData ? "Seeded demo data with {} module steps" : "Created the demo accounts only ({} sample steps skipped)", steps.size());
     }
 
     /**
-     * Wipes every record and seeds the demo data again. Every existing session ends: the recreated accounts start at a token version above any token issued before.
+     * Wipes every record and seeds the demo data again. Every existing session ends: the recreated accounts start at
+     * a token version above any token issued before.
      *
      * @throws NotFoundException  when demo mode is off (the endpoint behaves as if it did not exist)
-     * @throws ConflictException  when another reset is already running
+     * @throws ConflictException  when another reset or clear is already running
      */
     public void reset() {
+        rebuild(true);
+        log.warn("Demo data was reset to its defaults");
+    }
+
+    /**
+     * Wipes every record and leaves the system empty: no deliveries, stock, money or audit entries, so every quantity
+     * and amount is 0. Kept: the two demo accounts (so someone can still sign in) and the catalog the migrations
+     * create (products, branches, packages), exactly as on a fresh install. Every existing session ends.
+     *
+     * @throws NotFoundException  when demo mode is off
+     * @throws ConflictException  when another reset or clear is already running
+     */
+    public void clear() {
+        rebuild(false);
+        log.warn("Demo data was cleared");
+    }
+
+    /**
+     * Drops and rebuilds the schema with Flyway, then creates the accounts and, when asked, the sample data.
+     *
+     * @param withSampleData true to seed every module's sample records
+     */
+    private void rebuild(boolean withSampleData) {
         requireEnabled();
-        // A dedicated connection holds a session-level advisory lock for the whole reset, across Flyway's own
-        // connections, so two resets can never interleave (no Java lock, per AGENTS.md).
+        // A dedicated connection holds a session-level advisory lock for the whole rebuild, across Flyway's own
+        // connections, so two rebuilds can never interleave (no Java lock, per AGENTS.md).
         try (Connection lock = dataSource.getConnection()) {
             if (!tryLock(lock)) throw new ConflictException("A demo reset is already running");
             try {
@@ -112,14 +137,13 @@ public class DemoDataService {
                 // Pooled connections may hold prepared statements planned against the dropped tables; replace them.
                 if (dataSource instanceof HikariDataSource hikari && hikari.getHikariPoolMXBean() != null)
                     hikari.getHikariPoolMXBean().softEvictConnections();
-                seed(highest == null ? 1 : highest + 1);
+                seed(highest == null ? 1 : highest + 1, withSampleData);
             } finally {
                 unlock(lock);
             }
         } catch (SQLException e) {
-            throw new IllegalStateException("Could not reset demo data", e);
+            throw new IllegalStateException("Could not rebuild demo data", e);
         }
-        log.warn("Demo data was reset to its defaults");
     }
 
     private Actor create(DemoMode.Account account) {

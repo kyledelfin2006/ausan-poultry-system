@@ -67,6 +67,17 @@ public class Delivery {
     protected Delivery() {}
 
     /**
+     * The total of a set of lines. The one place a delivery total is computed, so a quote and the delivery it
+     * becomes can never disagree.
+     *
+     * @param lines the priced lines
+     * @return the sum of their line totals
+     */
+    public static BigDecimal totalOf(List<DeliveryLine> lines) {
+        return lines.stream().map(DeliveryLine::lineTotal).reduce(BigDecimal.ZERO, BigDecimal::add);
+    }
+
+    /**
      * Creates a new ACTIVE delivery and computes its total from the lines.
      *
      * @param code         unique delivery code
@@ -94,7 +105,7 @@ public class Delivery {
         d.paymentMethod = method;
         d.lines = new ArrayList<>(lines);
         // The total is derived once here so it can never disagree with the stored lines.
-        d.total = lines.stream().map(DeliveryLine::lineTotal).reduce(BigDecimal.ZERO, BigDecimal::add);
+        d.total = totalOf(lines);
         d.createdBy = createdBy;
         d.createdAt = now;
         return d;

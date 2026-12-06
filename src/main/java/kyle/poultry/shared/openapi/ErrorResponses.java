@@ -46,6 +46,7 @@ final class ErrorResponses {
     static final Map<String, Set<Integer>> BUSINESS_ERRORS = Map.ofEntries(
             Map.entry("POST /api/users", Set.of(409, 422)),   // 422: password rules
             Map.entry("POST /api/demo/reset", Set.of(404, 409)),   // 404: demo mode off; 409: a reset is running
+            Map.entry("POST /api/demo/clear", Set.of(404, 409)),
             Map.entry("PATCH /api/users/{id}", Set.of(422)),
             Map.entry("POST /api/users/{id}/password", Set.of(422)),   // password rules
             Map.entry("POST /api/auth/password", Set.of(422)),
@@ -59,6 +60,7 @@ final class ErrorResponses {
             Map.entry("POST /api/finance/expenses", Set.of(422)),
             Map.entry("GET /api/finance/entries", Set.of(422)),
             Map.entry("POST /api/deliveries", Set.of(404, 409, 422)),
+            Map.entry("POST /api/deliveries/quote", Set.of(404, 422)),   // 404: branch or package; 422: line rules
             Map.entry("POST /api/deliveries/{id}/done", Set.of(409)),
             Map.entry("POST /api/deliveries/{id}/cancel", Set.of(409)),
             Map.entry("POST /api/deliveries/{id}/refund", Set.of(422)),

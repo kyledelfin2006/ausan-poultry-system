@@ -5,7 +5,7 @@ detailed docs instead of repeating them. If this file and a linked doc disagree,
 
 ## What this is
 
-**Ausan Poultry System**: a backend for a *trading* business with two branches. It buys cages, chickens, nipples,
+**Ausan Poultry System**: a backend for a *trading* business with two branches (Aklan Branch and Antique Branch). It buys cages, chickens, nipples,
 water jugs, feeders and feed from suppliers and resells them in fixed packages through deliveries. "Farm" is only the
 name; nothing is raised. Currency is PHP, dates are Manila business dates. Two roles: **OWNER** (everything, including
 cost and profit) and **ASSISTANT** (records purchases and deliveries; cannot see cost or profit, cancel, return, refund
@@ -97,7 +97,7 @@ audit passwords or tokens. Authorization is tested by a security matrix. See [do
 ## Database and migrations
 
 Flyway migrations in `src/main/resources/db/migration` are the only way the schema changes; Hibernate only validates.
-The baseline is V1-V6 (one per module), squashed before the first deployment.
+The baseline is V1-V6 (one per module), squashed before the first deployment; V7 names the two branches.
 
 - Never edit an applied migration: add a new one **above the highest number** (`outOfOrder` is off).
 - A new `not null` column on a table with data needs a default or a backfill in the same migration.
@@ -139,6 +139,7 @@ OpenAPI snapshot, Trivy dependency scan (no HIGH/CRITICAL).
 |---|---|
 | Setup, config, Docker, CI | [README](README.md) |
 | Business rules, roles, glossary | [docs/product.md](docs/product.md) |
+| UI work still to do (handoff) | [docs/design/ui-remaining-work.md](docs/design/ui-remaining-work.md) |
 | Module structure, cross-cutting rules | [docs/architecture/overview.md](docs/architecture/overview.md) |
 | Tables, constraints, migration rules | [docs/architecture/data-model.md](docs/architecture/data-model.md) |
 | Locking, ledgers, cost maths | [docs/architecture/ledger-and-concurrency.md](docs/architecture/ledger-and-concurrency.md) |

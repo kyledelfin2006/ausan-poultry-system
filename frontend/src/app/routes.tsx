@@ -7,6 +7,10 @@ import { LoginPage } from '@/features/auth/LoginPage';
 import { NotFoundPage, PlannedPage } from '@/features/placeholder/PlannedPage';
 import { SettingsPage } from '@/features/settings/SettingsPage';
 import { CatalogPage } from '@/features/catalog/CatalogPage';
+import { DeliveriesPage } from '@/features/deliveries/DeliveriesPage';
+import { DeliveryDetailPage } from '@/features/deliveries/DeliveryDetailPage';
+import { DeliverySlipPage } from '@/features/deliveries/DeliverySlipPage';
+import { NewDeliveryPage } from '@/features/deliveries/NewDeliveryPage';
 import { RecordMovementPage } from '@/features/stock/RecordMovementPage';
 import { StockHistoryPage } from '@/features/stock/StockHistoryPage';
 import { StockOverviewPage } from '@/features/stock/StockOverviewPage';
@@ -19,13 +23,15 @@ export const routes: RouteObject[] = [
     errorElement: <RouteError />,
     children: [
       { path: '/change-password', element: <ChangePasswordPage /> },
+      // The printable slip sits outside the app frame so it prints without navigation.
+      { path: '/deliveries/:id/slip', element: <DeliverySlipPage /> },
       {
         element: <AppShell />,
         children: [
           { index: true, element: <PlannedPage title="Dashboard" phase={4} summary="Today's sales and collections, deliveries on the road and low stock." /> },
-          { path: 'deliveries', element: <PlannedPage title="Deliveries" phase={3} summary="Deliveries by status, with branch, customer and date filters." /> },
-          { path: 'deliveries/new', element: <PlannedPage title="Create delivery" phase={3} summary="Pick a branch and packages, check stock, then save." /> },
-          { path: 'deliveries/:id', element: <PlannedPage title="Delivery" phase={3} summary="The delivery's lines, timeline and actions." /> },
+          { path: 'deliveries', element: <DeliveriesPage /> },
+          { path: 'deliveries/new', element: <NewDeliveryPage /> },
+          { path: 'deliveries/:id', element: <DeliveryDetailPage /> },
           { path: 'stock', element: <StockOverviewPage /> },
           { path: 'stock/record', element: <RecordMovementPage /> },
           { path: 'stock/history', element: <StockHistoryPage /> },

@@ -47,7 +47,7 @@ async function call(path: string, init: RequestInit = {}) {
 
 ## 4. Money, dates, numbers
 
-- **Money** has at most 2 decimals. Do not add or multiply money in the browser; show server totals. Format with `Intl.NumberFormat('en-PH', { style: 'currency', currency: 'PHP' })`. Send `Number(input).toFixed(2)`, never a computed float.
+- **Money** has at most 2 decimals. Do not add or multiply money in the browser; show server totals (before saving a delivery, ask `POST /api/deliveries/quote`). Format with `Intl.NumberFormat('en-PH', { style: 'currency', currency: 'PHP' })`. Send `Number(input).toFixed(2)`, never a computed float.
 - **Calendar dates** are `yyyy-MM-dd` in Manila time. Build them from the date picker, not `new Date().toISOString()` (UTC can be yesterday in Manila).
 - **Timestamps** are UTC instants: `new Date(value)`, display in `Asia/Manila`.
 - **Quantities** are whole numbers; stock `quantityDelta` is signed.
@@ -88,7 +88,7 @@ $login = Invoke-RestMethod "$base/api/auth/login" -Method Post -Headers $json `
   -Body (@{ username = "owner"; password = "<owner-password>" } | ConvertTo-Json)
 $auth = @{ Authorization = "Bearer $($login.token)"; "Content-Type" = "application/json" }
 
-# Buy the stock one Package Small needs for Branch 1
+# Buy the stock one Package Small needs for Aklan Branch (id 1)
 $small = Invoke-RestMethod "$base/api/packages" -Headers $auth | Where-Object name -eq "Package Small"
 foreach ($item in $small.items) {
   Invoke-RestMethod "$base/api/stock/movements" -Method Post -Headers $auth -Body (@{

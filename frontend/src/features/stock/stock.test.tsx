@@ -55,7 +55,7 @@ describe('stock overview', () => {
     let failures = 1;
     server.use(
       http.get('*/api/branches', () =>
-        failures-- > 0 ? HttpResponse.json({ code: 'INTERNAL_ERROR', status: 500, title: 'Error', detail: 'x' }, { status: 500 }) : HttpResponse.json([{ id: 1, name: 'Branch 1', active: true }, { id: 2, name: 'Branch 2', active: true }]),
+        failures-- > 0 ? HttpResponse.json({ code: 'INTERNAL_ERROR', status: 500, title: 'Error', detail: 'x' }, { status: 500 }) : HttpResponse.json([{ id: 1, name: 'Aklan Branch', active: true }, { id: 2, name: 'Antique Branch', active: true }]),
       ),
     );
     renderApp('/stock', { signedIn: true });
@@ -63,7 +63,7 @@ describe('stock overview', () => {
     // The query client retries a 5xx once; let the second attempt fail too, then retry by hand.
     failures = 2;
     await user.click(await screen.findByRole('button', { name: 'Try again' }, { timeout: 5000 }));
-    expect(await screen.findByRole('columnheader', { name: 'Branch 2' })).toBeInTheDocument();
+    expect(await screen.findByRole('columnheader', { name: 'Antique Branch' })).toBeInTheDocument();
   });
 
   it('never shows a cost to an assistant', async () => {
@@ -86,9 +86,9 @@ describe('record movement', () => {
     const { router } = renderApp('/stock/record?type=PURCHASE', { signedIn: true });
     const user = userEvent.setup();
     await user.selectOptions(await screen.findByLabelText('Product'), 'Cage (pc)');
-    await user.selectOptions(screen.getByLabelText('Branch'), 'Branch 1');
+    await user.selectOptions(screen.getByLabelText('Branch'), 'Aklan Branch');
     await user.type(screen.getByLabelText('Quantity (pc)'), '5');
-    expect(await screen.findByText(/pc now/)).toHaveTextContent('At Branch 1: 20 pc now → 25 after saving.');
+    expect(await screen.findByText(/pc now/)).toHaveTextContent('At Aklan Branch: 20 pc now → 25 after saving.');
     await user.type(screen.getByLabelText('Price per unit (₱)'), '1520.5');
     await user.selectOptions(screen.getByLabelText('Paid by'), 'GCash');
     await user.click(screen.getByRole('button', { name: 'Save purchase' }));
@@ -107,7 +107,7 @@ describe('record movement', () => {
     const user = userEvent.setup();
     await user.click(await screen.findByRole('radio', { name: /Usage/ }));
     await user.selectOptions(screen.getByLabelText('Product'), 'Chicken (head)');
-    await user.selectOptions(screen.getByLabelText('Branch'), 'Branch 2');
+    await user.selectOptions(screen.getByLabelText('Branch'), 'Antique Branch');
     await user.type(screen.getByLabelText('Quantity (head)'), '3');
     await user.click(screen.getByRole('button', { name: 'Save usage' }));
     expect(await screen.findByText('Say what it was used for')).toBeInTheDocument();
@@ -123,9 +123,9 @@ describe('record movement', () => {
     renderApp('/stock/record?type=USAGE', { signedIn: true });
     const user = userEvent.setup();
     await user.selectOptions(await screen.findByLabelText('Product'), 'Water jug (pc)');
-    await user.selectOptions(screen.getByLabelText('Branch'), 'Branch 1');
+    await user.selectOptions(screen.getByLabelText('Branch'), 'Aklan Branch');
     await user.type(screen.getByLabelText('Quantity (pc)'), '9');
-    expect(await screen.findByText(/Only 4 pc in stock at Branch 1/)).toBeInTheDocument();
+    expect(await screen.findByText(/Only 4 pc in stock at Aklan Branch/)).toBeInTheDocument();
     await user.type(screen.getByLabelText('Reason'), 'Cracked');
     await user.click(screen.getByRole('button', { name: 'Save usage' }));
     const alert = await screen.findByRole('alert');
@@ -146,15 +146,15 @@ describe('record movement', () => {
     renderApp('/stock/record?type=USAGE', { signedIn: true });
     const user = userEvent.setup();
     await user.selectOptions(await screen.findByLabelText('Product'), 'Water jug (pc)');
-    await user.selectOptions(screen.getByLabelText('Branch'), 'Branch 1');
+    await user.selectOptions(screen.getByLabelText('Branch'), 'Aklan Branch');
     await user.type(screen.getByLabelText('Quantity (pc)'), '2');
-    expect(await screen.findByText('Checking the balance at Branch 1…')).toBeInTheDocument();
+    expect(await screen.findByText('Checking the balance at Aklan Branch…')).toBeInTheDocument();
     expect(screen.queryByText(/0 pc now/)).not.toBeInTheDocument();
     release();
-    expect(await screen.findByText(/pc now/)).toHaveTextContent('At Branch 1: 4 pc now → 2 after saving.');
+    expect(await screen.findByText(/pc now/)).toHaveTextContent('At Aklan Branch: 4 pc now → 2 after saving.');
 
     fail = true;
-    await user.selectOptions(screen.getByLabelText('Branch'), 'Branch 2');
+    await user.selectOptions(screen.getByLabelText('Branch'), 'Antique Branch');
     expect(await screen.findByText(/could not be loaded/, undefined, { timeout: 5000 })).toBeInTheDocument();
     expect(screen.queryByText(/pc now/)).not.toBeInTheDocument();
   });
@@ -168,7 +168,7 @@ describe('record movement', () => {
     renderApp('/stock/record?type=DONATION', { signedIn: true });
     const user = userEvent.setup();
     await user.selectOptions(await screen.findByLabelText('Product'), 'Cage (pc)');
-    await user.selectOptions(screen.getByLabelText('Branch'), 'Branch 1');
+    await user.selectOptions(screen.getByLabelText('Branch'), 'Aklan Branch');
     await user.type(screen.getByLabelText('Quantity (pc)'), '1');
     await user.click(screen.getByRole('button', { name: 'Save donation' }));
     expect(await screen.findByText('size must be between 0 and 255')).toBeInTheDocument();
@@ -191,7 +191,7 @@ describe('record movement', () => {
     const user = userEvent.setup();
     await user.click(await screen.findByRole('radio', { name: /Remove from stock/ }));
     await user.selectOptions(screen.getByLabelText('Product'), 'Cage (pc)');
-    await user.selectOptions(screen.getByLabelText('Branch'), 'Branch 2');
+    await user.selectOptions(screen.getByLabelText('Branch'), 'Antique Branch');
     await user.type(screen.getByLabelText('Quantity (pc)'), '2');
     await user.type(screen.getByLabelText('Reason'), 'Count found 16');
     await user.click(screen.getByRole('button', { name: 'Save adjustment' }));
@@ -209,7 +209,7 @@ describe('record movement', () => {
 describe('stock history', () => {
   it('lists movements newest first with signed changes, the delivery link and the reason', async () => {
     renderApp('/stock/history?productId=2&branchId=1', { signedIn: true });
-    const history = await screen.findByRole('table', { name: 'Movements of Chicken at Branch 1' });
+    const history = await screen.findByRole('table', { name: 'Movements of Chicken at Aklan Branch' });
     const rows = within(history).getAllByRole('row').slice(1);
     expect(rows.map((r) => within(r).getAllByRole('cell')[1]?.textContent)).toEqual(['−48', '−2', '+350', '+30']);
     expect(within(history).getByRole('link', { name: 'Delivery #41' })).toHaveAttribute('href', '/deliveries/41');
@@ -220,7 +220,7 @@ describe('stock history', () => {
   it('gives an assistant no cost column, even for a purchase they recorded themselves', async () => {
     await asAssistant();
     renderApp('/stock/history?productId=2&branchId=1', { signedIn: true });
-    const history = await screen.findByRole('table', { name: 'Movements of Chicken at Branch 1' });
+    const history = await screen.findByRole('table', { name: 'Movements of Chicken at Aklan Branch' });
     // The fixture returns ₱175 on the assistant's own purchase, as the API does; the UI must still leave it out.
     expect(within(history).getByRole('row', { name: /\+30/ })).toBeInTheDocument();
     expect(within(history).queryByRole('columnheader', { name: 'Unit cost' })).not.toBeInTheDocument();

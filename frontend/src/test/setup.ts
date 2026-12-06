@@ -4,6 +4,7 @@ import { cleanup } from '@testing-library/react';
 import { afterAll, afterEach, beforeAll } from 'vitest';
 import { server } from './server';
 import { resetStockStore } from './stockFixtures';
+import { resetDeliveryStore } from './deliveryFixtures';
 
 beforeAll(() => server.listen({ onUnhandledFrame: 'error' }));
 afterEach(() => {
@@ -11,6 +12,7 @@ afterEach(() => {
   server.resetHandlers();
   sessionStorage.clear();
   resetStockStore();
+  resetDeliveryStore();
 });
 afterAll(() => server.close());
 

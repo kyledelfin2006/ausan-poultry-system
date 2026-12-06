@@ -120,8 +120,8 @@ class ErrorContractTests {
     void conflictsAreSplitIntoStateAndData() throws Exception {
         // A million packages can never be in stock, whatever other tests left in the shared database.
         assertProblem(api.json("POST", "/api/deliveries", owner, DELIVERY_BODY), 409, ErrorCodes.CONFLICT);
-        // Branch names are unique; "Branch 1" is seeded, so creating it again hits the database constraint.
-        assertProblem(api.json("POST", "/api/branches", owner, "{\"name\":\"Branch 1\"}"), 409, ErrorCodes.DATA_CONFLICT);
+        // Branch names are unique; "Aklan Branch" is seeded, so creating it again hits the database constraint.
+        assertProblem(api.json("POST", "/api/branches", owner, "{\"name\":\"Aklan Branch\"}"), 409, ErrorCodes.DATA_CONFLICT);
     }
 
     /** Wrong credentials are a problem detail with {@code UNAUTHENTICATED}; the message does not say which part was wrong. */

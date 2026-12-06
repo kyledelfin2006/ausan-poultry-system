@@ -38,6 +38,7 @@ Owners read every type; assistants read only sales, reversals, payments and refu
 A delivery sells packages from one branch and is **paid in full when created**. Status: `ACTIVE -> DONE`, `ACTIVE -> CANCELLED`, `DONE -> RETURNED`; `CANCELLED` and `RETURNED` are final. A Done delivery cannot be cancelled (return it). Deliveries are never edited or deleted; line names and prices are frozen at sale time.
 
 - **Create** (any role), in **one transaction**: deduct every package's contents from the branch (all-or-nothing), then write `SALE`, `COST_OF_GOODS` (at the branch's average cost at that moment) and `PAYMENT_IN`. `unitPrice` per line optionally overrides the package price for this delivery only.
+- **Quote** (any role): `POST /api/deliveries/quote` with `fromBranchId` and `lines` (the same line format as create) returns the priced lines and `total` exactly as creating would store them, plus each product's `required`, `available` (the branch balance now) and `shortfall`. It saves and reserves nothing, so stock can change before the delivery is created, which still decides (`409` on a shortfall). Use it to show the total before saving.
 - **Done** (any role) has no stock or money effect.
 - **Cancel** (ACTIVE) and **return** (DONE, whole delivery only): stock goes back at its original cost and `SALE_REVERSAL` and `COGS_REVERSAL` are written. The payment is **kept** as `retainedPayment`; money leaves only through a refund.
 - **Refund** (CANCELLED or RETURNED): partial refunds allowed until `retainedPayment` reaches 0; above it is `422`.

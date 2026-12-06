@@ -1,6 +1,6 @@
 # Product: what it does and for whom
 
-**Ausan Poultry Farm** is a trading business with two branches. It buys cages, chickens, nipples, water jugs, feeders and feed from suppliers and resells them in fixed packages through deliveries. Stock, deliveries and money used to live in notebooks, calculators and phone calls, so nobody could easily verify current stock, trace a delivery, or see how sales and expenses affected cash.
+**Ausan Poultry Farm** is a trading business with two branches, **Aklan Branch** and **Antique Branch**. It buys cages, chickens, nipples, water jugs, feeders and feed from suppliers and resells them in fixed packages through deliveries. Stock, deliveries and money used to live in notebooks, calculators and phone calls, so nobody could easily verify current stock, trace a delivery, or see how sales and expenses affected cash.
 
 The **Ausan Poultry System** is the shared record: one place for stock, deliveries and finance, with a history that cannot be quietly rewritten. Currency is PHP; dates are Manila business dates.
 

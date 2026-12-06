@@ -35,3 +35,27 @@ const dayLabel = new Intl.DateTimeFormat('en-PH', { timeZone: 'UTC', dateStyle: 
 export function formatDay(isoDay: string): string {
   return dayLabel.format(Date.parse(`${isoDay}T00:00:00Z`));
 }
+
+const localParts = new Intl.DateTimeFormat('en-CA', {
+  timeZone: TIME_ZONE,
+  year: 'numeric',
+  month: '2-digit',
+  day: '2-digit',
+  hour: '2-digit',
+  minute: '2-digit',
+  hourCycle: 'h23',
+});
+
+/** Now in Manila as a `datetime-local` value (`yyyy-MM-ddTHH:mm`). */
+export function manilaNowLocal(nowMs: number = clock.now()): string {
+  const p = Object.fromEntries(localParts.formatToParts(nowMs).map((x) => [x.type, x.value]));
+  return `${p.year}-${p.month}-${p.day}T${p.hour}:${p.minute}`;
+}
+
+/**
+ * Converts a Manila wall-clock `datetime-local` value to a UTC instant for the API. Manila has been UTC+8 all year
+ * since 1978 (no daylight saving), so the offset is fixed.
+ */
+export function manilaLocalToInstant(local: string): string {
+  return new Date(`${local}:00+08:00`).toISOString();
+}

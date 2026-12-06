@@ -83,6 +83,7 @@ class SecurityMatrixTests {
             // these tests do not run the demo profile, so the owner call below never wipes anything.
             new Row("GET", "/api/demo", Access.PUBLIC, "/api/demo", null),
             new Row("POST", "/api/demo/reset", Access.OWNER_ONLY, "/api/demo/reset", null),
+            new Row("POST", "/api/demo/clear", Access.OWNER_ONLY, "/api/demo/clear", null),
             // audit
             new Row("GET", "/api/audit", Access.OWNER_ONLY, "/api/audit", null),
             // catalog
@@ -109,6 +110,7 @@ class SecurityMatrixTests {
             new Row("GET", "/api/finance/entries.csv", Access.ANY_ROLE, "/api/finance/entries.csv?from=2026-01-01&to=2026-01-02", null),
             // deliveries
             new Row("POST", "/api/deliveries", Access.ANY_ROLE, "/api/deliveries", "{}"),
+            new Row("POST", "/api/deliveries/quote", Access.ANY_ROLE, "/api/deliveries/quote", "{}"),
             new Row("GET", "/api/deliveries", Access.ANY_ROLE, "/api/deliveries", null),
             new Row("GET", "/api/deliveries/summary", Access.ANY_ROLE, "/api/deliveries/summary", null),
             // The receipt shows cost of goods and profit per line, so it is owner-only as a whole.

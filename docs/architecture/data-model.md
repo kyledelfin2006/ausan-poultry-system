@@ -129,7 +129,7 @@ Proven against a real database by `StockLedgerTests.movementSignRulesAreEnforced
 
 ## 4. Migration rules
 
-The baseline is six migrations, one per module: `V1__identity`, `V2__catalog`, `V3__stock`, `V4__finance`, `V5__packages_and_delivery`, `V6__audit`. They were squashed before the first deployment, so each holds the final table shapes. A database created from the earlier V1-V23 history must be recreated.
+The baseline is six migrations, one per module: `V1__identity`, `V2__catalog`, `V3__stock`, `V4__finance`, `V5__packages_and_delivery`, `V6__audit`. They were squashed before the first deployment, so each holds the final table shapes. A database created from the earlier V1-V23 history must be recreated. Later migrations: `V7__name_branches` renames the V2 placeholder branches to Aklan Branch and Antique Branch (only rows that still carry a placeholder name).
 
 1. **Never edit a migration that has been applied anywhere.** Flyway stores a checksum; change the schema with a new migration.
 2. Version numbers may have gaps, but always add one above the highest existing number (`outOfOrder` is off).

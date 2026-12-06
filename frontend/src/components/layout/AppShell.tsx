@@ -38,7 +38,7 @@ export function AppShell() {
           <Mark className="size-10" />
           <span className="hidden font-heading text-xl font-bold desktop:inline">Ausan</span>
         </div>
-        <nav aria-label="Main" className="flex flex-1 flex-col gap-1 overflow-y-auto px-2 desktop:px-3">
+        <nav aria-label="Main" className="flex flex-1 flex-col gap-1 overflow-y-auto px-2 pt-3 pb-3 desktop:px-3">
           <SideLinks items={visible(mainNav, can)} />
           {visible(adminNav, can).length > 0 ? (
             <>
@@ -150,6 +150,12 @@ function DemoPill() {
   );
 }
 
+/**
+ * Sidebar links. The current page is a ledger index tab: it takes the page's colour and brand ink, runs to the
+ * sidebar's right edge so it joins the page beside it, and has concave corners where it meets that edge, as if cut
+ * into the red panel. Shape, connection and weight carry it, not colour alone. Other links get a soft white wash on
+ * hover and the shared press (sink and shrink).
+ */
 function SideLinks({ items }: { items: NavItem[] }) {
   return items.map(({ to, label, icon: Icon }) => (
     <NavLink
@@ -158,10 +164,20 @@ function SideLinks({ items }: { items: NavItem[] }) {
       end={to === '/'}
       className={({ isActive }) =>
         cn(
-          'flex min-h-11 flex-col items-center justify-center gap-0.5 rounded-[var(--radius-control)] border-l-4 border-transparent px-1 text-center text-xs font-semibold hover:bg-brand-hover',
+          'relative flex min-h-11 flex-col items-center justify-center gap-0.5 px-1 text-center text-xs font-semibold',
           'desktop:flex-row desktop:justify-start desktop:gap-3 desktop:px-3 desktop:text-left desktop:text-base',
-          // Active: darker fill plus the yolk bar (5.1:1 on brand), so it is not shown by colour alone.
-          isActive && 'border-accent bg-brand-hover font-bold',
+          'transition-[background-color,color,scale] duration-150 ease-out',
+          isActive
+            ? [
+                // Run through the list's right padding to the panel edge, so the tab meets the page.
+                '-mr-2 rounded-l-[var(--radius-control)] bg-nav-current-bg pr-3 font-bold text-nav-current-ink desktop:-mr-3 desktop:pr-6',
+                // Concave corners above and below the tab where it meets the edge.
+                "before:pointer-events-none before:absolute before:-top-3 before:right-0 before:size-3 before:bg-[radial-gradient(circle_at_0_0,transparent_11.5px,var(--color-nav-current-bg)_12px)] before:content-['']",
+                "after:pointer-events-none after:absolute after:-bottom-3 after:right-0 after:size-3 after:bg-[radial-gradient(circle_at_0_100%,transparent_11.5px,var(--color-nav-current-bg)_12px)] after:content-['']",
+                // The panel's white focus ring would vanish on the light tab: use brand red here.
+                'focus-visible:outline-brand!',
+              ]
+            : 'rounded-[var(--radius-control)] hover:bg-white/10 active:scale-[0.97] active:bg-white/15 active:duration-100 motion-reduce:active:scale-100',
         )
       }
     >
@@ -178,8 +194,9 @@ function BottomLink({ item: { to, label, icon: Icon } }: { item: NavItem }) {
       end={to === '/'}
       className={({ isActive }) =>
         cn(
-          'flex min-h-14 flex-col items-center justify-center gap-0.5 border-t-4 border-transparent text-xs font-semibold text-muted',
-          isActive && 'border-brand text-brand',
+          'relative flex min-h-14 flex-col items-center justify-center gap-0.5 text-xs font-semibold text-muted active:bg-bg',
+          // Current page: brand ink and a short brand bar attached to the bar's top edge (the navigation rule).
+          isActive && "font-bold text-nav-current-ink before:absolute before:top-0 before:left-1/2 before:h-1 before:w-8 before:-translate-x-1/2 before:rounded-b-full before:bg-brand before:content-['']",
         )
       }
     >
@@ -194,7 +211,7 @@ function SheetLinks({ items, onNavigate }: { items: NavItem[]; onNavigate: () =>
     <ul className="flex flex-col">
       {items.map(({ to, label, icon: Icon }) => (
         <li key={to}>
-          <NavLink to={to} onClick={onNavigate} className="flex min-h-12 items-center gap-3 rounded-[var(--radius-control)] px-3 font-semibold hover:bg-bg aria-[current=page]:text-brand">
+          <NavLink to={to} onClick={onNavigate} className="flex min-h-12 items-center gap-3 rounded-[var(--radius-control)] px-3 font-semibold hover:bg-bg active:bg-border aria-[current=page]:bg-nav-current-bg aria-[current=page]:font-bold aria-[current=page]:text-nav-current-ink">
             <Icon aria-hidden className="size-5 text-muted" />
             {label}
           </NavLink>
