@@ -116,7 +116,7 @@ class DeliveryQuoteTests {
                 {"customerName":"Quote check","driverName":"D","fromBranchId":%d,"destination":"Here","paymentMethod":"CASH","lines":%s}"""
                 .formatted(branch, lines));
         assertThat(created.statusCode()).isEqualTo(201);
-        assertThat(field(created.body(), "total")).isEqualTo(field(quote.body(), "total")).isEqualTo("210000.00");
+        assertThat(field(created.body(), "total")).isEqualTo(field(quote.body(), "total")).isEqualTo("165000.00");
     }
 
     /**

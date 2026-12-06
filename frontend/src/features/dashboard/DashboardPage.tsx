@@ -45,6 +45,14 @@ function RangeSwitch({ value, onChange }: { value: number; onChange: (days: numb
   );
 }
 
+/**
+ * A server amount without its minus sign, for sentences that say "took back" or "refunded" instead of printing a
+ * negative figure. It changes how the value is shown, not what it is.
+ */
+function unsigned(amount: string | number): string {
+  return String(amount).replace(/^-/, '');
+}
+
 function SalesCard({ dashboard }: { dashboard: ReturnType<typeof useDashboard> }) {
   const [days, setDays] = useState<number>(30);
   const today = manilaToday();
@@ -70,8 +78,19 @@ function SalesCard({ dashboard }: { dashboard: ReturnType<typeof useDashboard> }
             </>
           ) : sold < 0 ? (
             <>
-              Net sales are <span className="text-brand"><Money amount={sold} /></span> today after cancellations, with{' '}
-              <span className="text-[var(--color-chart-collections)]"><Money amount={collected} /> collected</span>.
+              No new sales today. Cancellations and returns took back{' '}
+              <span className="text-brand"><Money amount={unsigned(sold)} /></span> of earlier sales
+              {collected < 0 ? (
+                <>
+                  , and <span className="text-[var(--color-chart-collections)]"><Money amount={unsigned(collected)} /> was refunded</span>.
+                </>
+              ) : collected > 0 ? (
+                <>
+                  , with <span className="text-[var(--color-chart-collections)]"><Money amount={collected} /> collected</span>.
+                </>
+              ) : (
+                '.'
+              )}
             </>
           ) : collected > 0 ? (
             <>
@@ -129,6 +148,11 @@ function CollectedCard({ dashboard }: { dashboard: ReturnType<typeof useDashboar
           <p className="text-sm text-muted">
             of <Money amount={sold} className="font-semibold text-text" /> sold today. The rest is still to be collected.
           </p>
+        </div>
+      ) : collected < 0 ? (
+        <div>
+          <Money amount={unsigned(collected)} className="font-heading text-3xl font-bold text-brand" />
+          <p className="mt-1 text-sm text-muted">refunded today. There are no sales today to compare it with.</p>
         </div>
       ) : collected > 0 ? (
         <div>
@@ -225,9 +249,9 @@ function MonthCard({ dashboard }: { dashboard: ReturnType<typeof useDashboard> }
         <div className="grid items-center gap-5 tablet:grid-cols-[14rem_1fr]">
           <div>
             {period ? <p className="text-sm text-muted">{period}</p> : null}
-            <p className="mt-2 text-sm text-muted">Profit so far</p>
-            <p className={cn('font-heading text-4xl leading-tight font-bold tabular', Number(month.profit) < 0 ? 'text-brand' : 'text-done-fg')}>
-              <Money amount={month.profit ?? 0} />
+            {/* Profit is a quiet line, not a headline, so the card stays about the shape of the month. */}
+            <p className="mt-2 text-sm text-muted">
+              Profit so far <Money amount={month.profit ?? 0} className={cn('font-semibold', Number(month.profit) < 0 ? 'text-brand' : 'text-text')} />
             </p>
             <p className="mt-1 text-sm text-muted">
               Cash movement <Money amount={month.cashMovement ?? 0} className="font-semibold text-text" />

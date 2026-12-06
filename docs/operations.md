@@ -178,7 +178,7 @@ $env:SPRING_PROFILES_ACTIVE = "demo"
 ./mvnw spring-boot:run
 ```
 
-On first start it creates `owner` / `demo-owner-pass` and `assistant` / `demo-assistant-pass` (no bootstrap variables needed), stock at both branches, deliveries in every state, a refund, money still held and a low-stock product. The sign-in page lists the two accounts. The owner can restore this state at any time with **Settings > Demo data > Reset data to default**, or empty the system with **Clear all data** (keeps the demo accounts and catalog). Both drop and rebuild the whole schema and sign everyone out.
+On first start it creates `owner` / `demo-owner-pass` and `assistant` / `demo-assistant-pass` (no bootstrap variables needed), a large stock at both branches, three light deliveries (two done, one on the road) and a low-stock product. Nothing is cancelled or returned, so the dashboard starts without negative sales. The sign-in page lists the two accounts. The owner can restore this state at any time with **Settings > Demo data > Reset data to default**, or empty the system with **Clear all data** (keeps the demo accounts and catalog). Both drop and rebuild the whole schema and sign everyone out.
 
 The app refuses to start with `demo` and `prod` together. Do not point demo mode at a database you want to keep, including the dev `compose.yaml` volume if it holds data: a reset deletes everything in it. To start the dev volume over instead, run `docker compose down -v`.
 

@@ -18,7 +18,7 @@ import org.springframework.context.annotation.Profile;
 import org.springframework.stereotype.Component;
 
 /**
- * Demo stock: purchases at both branches two weeks ago (enough for the demo deliveries), one purchase by the
+ * Demo stock: purchases at both branches two weeks ago (a large starting inventory), one purchase by the
  * assistant, and a water-jug reorder level above its balance so the low-stock alert has something to show.
  */
 @Component
@@ -58,13 +58,14 @@ class StockDemoSeed implements DemoSeedStep {
         Map<String, Long> ids = catalog.products().stream().collect(Collectors.toMap(ProductView::name, ProductView::id));
         LocalDate twoWeeksAgo = LocalDate.now(clock).minusDays(14);
         Actor owner = accounts.owner();
-        // Quantities cover the seeded deliveries with stock left over; unit costs are plausible PHP prices.
+        // Stock-heavy on purpose: about 650,000 PHP per branch, enough for two Commercial packages each, so the owner
+        // can sell, cancel and adjust freely. Unit costs are plausible PHP prices.
         for (long branch : new long[] {BRANCH_1, BRANCH_2}) {
-            buy(ids, "Chicken", branch, 300, "180.00", twoWeeksAgo, owner, PaymentMethod.CASH);
-            buy(ids, "Cage", branch, 20, "1500.00", twoWeeksAgo, owner, PaymentMethod.BANK_TRANSFER);
-            buy(ids, "Nipple", branch, 100, "25.00", twoWeeksAgo, owner, PaymentMethod.CASH);
-            buy(ids, "Feeders", branch, 40, "350.00", twoWeeksAgo, owner, PaymentMethod.CASH);
-            buy(ids, "Feed", branch, 60, "1600.00", twoWeeksAgo, owner, PaymentMethod.BANK_TRANSFER);
+            buy(ids, "Chicken", branch, 1200, "180.00", twoWeeksAgo, owner, PaymentMethod.CASH);
+            buy(ids, "Cage", branch, 40, "1500.00", twoWeeksAgo, owner, PaymentMethod.BANK_TRANSFER);
+            buy(ids, "Nipple", branch, 500, "25.00", twoWeeksAgo, owner, PaymentMethod.CASH);
+            buy(ids, "Feeders", branch, 120, "350.00", twoWeeksAgo, owner, PaymentMethod.CASH);
+            buy(ids, "Feed", branch, 200, "1600.00", twoWeeksAgo, owner, PaymentMethod.BANK_TRANSFER);
         }
         // Recorded by the assistant within their 7-day backdating window.
         buy(ids, "Water jug", BRANCH_1, 4, "220.00", LocalDate.now(clock).minusDays(2), accounts.assistant(), PaymentMethod.GCASH);

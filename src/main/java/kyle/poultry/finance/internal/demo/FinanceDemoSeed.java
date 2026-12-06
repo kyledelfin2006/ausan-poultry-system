@@ -10,7 +10,7 @@ import kyle.poultry.identity.api.demo.DemoSeedStep;
 import org.springframework.context.annotation.Profile;
 import org.springframework.stereotype.Component;
 
-/** Demo expenses: a truck fuel top-up by the assistant and a weekly wage payment by the owner. */
+/** Demo expenses: one small truck fuel top-up by the assistant, to keep the starting numbers light. */
 @Component
 @Profile("demo")
 class FinanceDemoSeed implements DemoSeedStep {
@@ -33,14 +33,13 @@ class FinanceDemoSeed implements DemoSeedStep {
     public int order() { return 300; }
 
     /**
-     * Records the demo expenses.
+     * Records the demo expense.
      *
      * @param accounts the demo users
      */
     @Override
     public void seed(DemoAccounts accounts) {
         LocalDate today = LocalDate.now(clock);
-        finance.recordExpense(new BigDecimal("12000.00"), PaymentMethod.CASH, today.minusDays(7), "Weekly wages", accounts.owner());
         finance.recordExpense(new BigDecimal("2500.00"), PaymentMethod.CASH, today.minusDays(1), "Truck fuel", accounts.assistant());
     }
 }

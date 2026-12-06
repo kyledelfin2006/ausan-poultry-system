@@ -23,8 +23,7 @@ import org.springframework.context.annotation.Profile;
 import org.springframework.stereotype.Component;
 
 /**
- * Demo deliveries in every state: done, on the road, cancelled with the payment still held, and returned with a
- * partial refund. They go through {@link DeliveryService}, so stock, sales, cost of goods and payments are real.
+ * Three light demo deliveries: two done and one on the road. They go through {@link DeliveryService}, so stock, sales, cost of goods and payments are real.
  */
 @Component
 @Profile("demo")
@@ -63,25 +62,17 @@ class DeliveryDemoSeed implements DemoSeedStep {
         long small = packages.get("PKG-RTL-SML"), medium = packages.get("PKG-RTL-MED");
         Actor owner = accounts.owner(), assistant = accounts.assistant();
 
-        // Done last week.
-        var done = create(owner, "Santos Farm", "Mario Cruz", BRANCH_1, "Tanauan, Batangas", at(6, 9), PaymentMethod.CASH, small, 2);
-        deliveries.markDone(done.id(), at(6, 15), owner);
+        // Three light deliveries and no cancel, return or refund: those reverse on the day they happen, so seeding
+        // them against backdated sales would put negative sales on today's dashboard.
+        var first = create(owner, "Santos Farm", "Mario Cruz", BRANCH_1, "Tanauan, Batangas", at(2, 9), PaymentMethod.CASH, small, 1);
+        deliveries.markDone(first.id(), at(2, 15), owner);
 
-        // Returned after arrival; part of the money handed back, the rest still held.
-        var returned = create(owner, "Reyes Poultry", "Jun Dela Cruz", BRANCH_2, "Lipa City", at(4, 8), PaymentMethod.BANK_TRANSFER, medium, 1);
-        deliveries.markDone(returned.id(), at(4, 16), owner);
-        deliveries.returnDelivery(returned.id(), "Birds arrived weak; the customer sent the whole order back", owner);
-        deliveries.refund(returned.id(), new BigDecimal("100000.00"), PaymentMethod.BANK_TRANSFER, null, owner);
+        var second = create(assistant, "Villanueva Agri", "Ben Ramos", BRANCH_2, "Lipa City", at(1, 7), PaymentMethod.GCASH, medium, 1);
+        deliveries.markDone(second.id(), at(1, 13), assistant);
 
-        // Cancelled on the road; the full payment is still held until refunded.
-        var cancelled = create(owner, "Garcia Backyard Farm", "Mario Cruz", BRANCH_2, "Sto. Tomas", at(3, 10), PaymentMethod.GCASH, small, 1);
-        deliveries.cancel(cancelled.id(), "Customer cancelled before arrival", owner);
-
-        // Recorded by the assistant: one done yesterday, one on the road now.
-        var yesterday = create(assistant, "Villanueva Agri", "Ben Ramos", BRANCH_1, "Malvar", at(1, 7), PaymentMethod.CASH, small, 1);
-        deliveries.markDone(yesterday.id(), at(1, 13), assistant);
-        create(assistant, "Mendoza Farms", "Ben Ramos", BRANCH_1, "Tanauan, Batangas",
-                clock.instant().minus(Duration.ofHours(2)), PaymentMethod.CASH, medium, 1);
+        // Still on the road, so the dashboard has one open delivery.
+        create(assistant, "Mendoza Farms", "Ben Ramos", BRANCH_1, "Malvar",
+                clock.instant().minus(Duration.ofHours(2)), PaymentMethod.CASH, small, 1);
     }
 
     private DeliveryView create(Actor actor, String customer, String driver, long branch, String destination, Instant startedAt,

@@ -14,10 +14,12 @@ create table package_item (
   primary key (package_id, product_id)
 );
 
+-- List prices in PHP: Small 55,000, Medium 120,000, Commercial 480,000. Edited in place (not a later migration)
+-- because the baseline is still pre-deployment; once a database is live, change prices through the catalog API.
 insert into sales_package (sku, name, price) values
-  ('PKG-RTL-SML', 'Package Small',      70000.00),
-  ('PKG-RTL-MED', 'Package Medium',    160000.00),
-  ('PKG-RTL-COM', 'Package Commercial', 700000.00);
+  ('PKG-RTL-SML', 'Package Small',       55000.00),
+  ('PKG-RTL-MED', 'Package Medium',     120000.00),
+  ('PKG-RTL-COM', 'Package Commercial', 480000.00);
 
 insert into package_item (package_id, product_id, quantity)
 select p.id, pr.id, v.qty

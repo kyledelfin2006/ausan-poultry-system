@@ -20,7 +20,7 @@
   <img src="assets/readme/ausan-demo.gif" alt="Ausan in demo mode: one-click demo sign-in, stock at the Aklan and Antique branches, recording a purchase, creating a server-priced delivery, the deliveries list, a delivery's timeline, the demo data settings, and the phone layout" width="860">
 </p>
 
-> **Try Ausan:** `docker compose -f compose.demo.yaml up` ([details](#run-with-docker-offline)), open <http://localhost:8080> and sign in with the public [demo accounts](#demo-accounts). It seeds stock at both branches, deliveries in every state and a low-stock alert, and the owner can reset everything from **Settings**. No public instance is deployed yet; run it locally with the [Quick Start](#quick-start).
+> **Try Ausan:** `docker compose -f compose.demo.yaml up` ([details](#run-with-docker-offline)), open <http://localhost:8080> and sign in with the public [demo accounts](#demo-accounts). It seeds a large stock at both branches, three light deliveries and a low-stock alert, and the owner can reset everything from **Settings**. No public instance is deployed yet; run it locally with the [Quick Start](#quick-start).
 
 > **Naming.** The official name of the system is **Ausan Poultry System**; the repository is `ausan-poultry-system`. The Maven artifact (`poultry`) and Java package (`kyle.poultry`) are technical identifiers and keep their names.
 
@@ -84,7 +84,7 @@ Before the system, stock, deliveries and money lived in paper logs, notepads and
 
 ## Features
 
-- **Catalog:** products, branches and sales packages (Small 70,000; Medium 160,000; Commercial 700,000 PHP), each package a fixed set of products. Package prices and contents are still being finalised by the owner.
+- **Catalog:** products, branches and sales packages (Small 55,000; Medium 120,000; Commercial 480,000 PHP), each package a fixed set of products. Package contents are still being finalised by the owner.
 - **Stock ledger:** append-only stock movements (purchase, opening stock, donation, usage, adjustment, delivery) with per-branch balances, an all-branch summary and reorder-level flags.
 - **Weighted average costing:** every branch and product keeps an average cost updated on purchases; opening stock and donations cost 0.
 - **Finance ledger:** append-only entries for expenses, sales, cost of goods and payments.
@@ -256,9 +256,9 @@ Below the sign-in form, **Sign in as Owner** and **Sign in as Assistant** sign i
 
 Every record is created through the normal services, so stock, weighted average cost and both ledgers are consistent:
 
-- Purchases at Aklan Branch and Antique Branch (chickens, cages, nipples, feeders, feed), plus a water-jug purchase by the assistant.
-- Five deliveries covering every state: two done, one on the road, one cancelled with the full payment still held, and one returned with a partial refund (₱130,000.00 still held in total).
-- Two expenses (weekly wages, truck fuel) and a water-jug reorder level above its balance, so the low-stock alert shows.
+- Stock-heavy purchases at Aklan Branch and Antique Branch (about ₱650,000 each: chickens, cages, nipples, feeders, feed), plus a water-jug purchase by the assistant.
+- Three light deliveries: two done and one on the road (₱230,000.00 of packages in total). Nothing is cancelled or returned, so no day shows negative sales; cancel or return one as the owner to see those states.
+- One expense (truck fuel) and a water-jug reorder level above its balance, so the low-stock alert shows.
 
 ### Reset data to default, or clear all data
 

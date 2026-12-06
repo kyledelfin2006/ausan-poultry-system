@@ -73,7 +73,7 @@ class DeliveryApiTests {
         var packages = call("GET", "/api/packages", owner, null);
         assertThat(packages.statusCode()).isEqualTo(200);
         assertThat(packages.body()).contains("Package Small", "Package Medium", "Package Commercial",
-                "PKG-RTL-SML", "70000.00", "160000.00", "700000.00");
+                "PKG-RTL-SML", "55000.00", "120000.00", "480000.00");
 
         var products = call("GET", "/api/products", owner, null);
         assertThat(products.body()).contains("Feeders", "\"Feed\"", "\"unit\":\"bag\"");
@@ -109,7 +109,7 @@ class DeliveryApiTests {
                 {"customerName":"Juan","driverName":"Pedro","fromBranchId":%d,"destination":"Davao City",
                  "paymentMethod":"CASH","lines":[{"packageId":%d,"quantity":1}]}""".formatted(branch, smallPackage));
         assertThat(created.statusCode()).isEqualTo(201);
-        assertThat(created.body()).contains("\"status\":\"ACTIVE\"", "Package Small", "70000.00", "DLV-");
+        assertThat(created.body()).contains("\"status\":\"ACTIVE\"", "Package Small", "55000.00", "DLV-");
         var idMatcher = Pattern.compile("\"id\":(\\d+)").matcher(created.body());
         assertThat(idMatcher.find()).isTrue();
         String id = idMatcher.group(1);
@@ -123,11 +123,11 @@ class DeliveryApiTests {
         assertThat(call("POST", "/api/deliveries/" + id + "/cancel", assistant, "{\"reason\":\"changed mind\"}").statusCode()).isEqualTo(403);
         var cancelled = call("POST", "/api/deliveries/" + id + "/cancel", owner, "{\"reason\":\"changed mind\"}");
         assertThat(cancelled.statusCode()).isEqualTo(200);
-        assertThat(cancelled.body()).contains("\"status\":\"CANCELLED\"", "\"retainedPayment\":70000.00");
+        assertThat(cancelled.body()).contains("\"status\":\"CANCELLED\"", "\"retainedPayment\":55000.00");
         assertThat(call("POST", "/api/deliveries/" + id + "/done", assistant, "{\"completedAt\":\"2026-01-03T10:00:00Z\"}").statusCode())
                 .isEqualTo(409);
 
-        var refund = call("POST", "/api/deliveries/" + id + "/refund", owner, "{\"amount\":70000.00,\"method\":\"CASH\"}");
+        var refund = call("POST", "/api/deliveries/" + id + "/refund", owner, "{\"amount\":55000.00,\"method\":\"CASH\"}");
         assertThat(refund.statusCode()).isEqualTo(200);
         assertThat(refund.body()).contains("\"retainedPayment\":0");
 
