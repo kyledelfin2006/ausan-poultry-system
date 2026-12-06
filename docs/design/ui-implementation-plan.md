@@ -15,6 +15,7 @@ Start here when continuing this work in a new chat. It says where things stand a
 | Demo mode | Seeded demo accounts and sample data under the `demo` profile; sign-in lists the demo logins; Settings has the owner-only *Reset data to default*. Verified end to end against the real backend on 2026-12-04 ([decision 9](../architecture/decisions.md)) |
 | Phase 2 (stock) | Built on branch `feat/ui-stock` (2026-12-05): catalog (read-only tabs), stock overview with per-branch quantities, low flags and owner-only average cost, record movement (type first; assistants get purchase, donation and usage only; usage sent negative; balance preview), and paged movement history. Shared `DataTable` (table on tablet and up, cards on phones), `Pagination`, `Tabs`, `SelectField`, `ChoiceCards`. Reorder-level editing stays in phase 6 |
 | Phase 3 (deliveries) | Built on branch `feat/ui-deliveries` (2026-12-05): backend `POST /api/deliveries/quote` (priced lines, total and per-product shortfall, read-only, sharing create's pricing code); new delivery form (branch, packages with optional price change, trip, payment, server-priced review; one Idempotency-Key per submission, reused on retry; REQUEST_IN_PROGRESS retried with the same key); list with status tabs, counts and filters in the address; detail with timeline, mark done, owner cancel, return and partial refund, owner cost receipt; printable cost-free customer slip |
+| Phase 4 (dashboard and finance) | Implemented on branch `feat/ui-phase4-dashboard-finance` (2026-12-06): role-shaped dashboard figures, alerts and active deliveries, SVG sales/collections chart with a data table, filtered finance ledger with authenticated CSV download, and expense entry. Frontend tests, lint and build pass; real-backend verification remains pending because the Docker daemon is unavailable |
 | Not yet verified | A real phone |
 | Git | `docs/design/` is committed on `docs/ui-design-draft`, branched from `origin/main`; not pushed, no PR. Branch from `main` for UI work, after this one is merged |
 
@@ -102,6 +103,6 @@ Vitest and Testing Library for components and rules; MSW for errors and role dif
 
 ## 6. Next step
 
-Phases 0 to 3 are built. The remaining phases (4 dashboard and finance, 5 reports, 6 administration, 7 release) are
-written up as a to-do plan with API facts, rules and a starting message for a new chat or agent:
+Phases 0 to 4 are implemented. Phase 4 still needs its real-backend check; phases 5 reports, 6 administration and 7
+release are written up as a to-do plan with API facts, rules and a starting message for a new chat or agent:
 [ui-remaining-work.md](ui-remaining-work.md).

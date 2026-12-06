@@ -35,6 +35,15 @@ export type RecordMovement = Schemas['RecordMovement'];
 export type PaymentMethod = NonNullable<RecordMovement['paymentMethod']>;
 export type MovementPage = Schemas['PagedModelMovementView'];
 
+export type Dashboard = Schemas['Dashboard'];
+export type Figures = Schemas['Figures'];
+export type Series = Schemas['Series'];
+export type SeriesPoint = Schemas['SeriesPoint'];
+export type FinanceEntry = Schemas['EntryView'];
+export type FinanceEntryType = NonNullable<FinanceEntry['type']>;
+export type FinancePage = Schemas['PagedModelEntryView'];
+export type RecordExpense = Schemas['RecordExpense'];
+
 export type Delivery = Schemas['DeliveryView'];
 export type DeliveryLine = Schemas['DeliveryLine'];
 export type DeliveryStatus = NonNullable<Delivery['status']>;

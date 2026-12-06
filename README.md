@@ -9,7 +9,7 @@
   <a href="https://github.com/kyledelfin2006/ausan-poultry-system/actions/workflows/ci.yml"><img alt="CI" src="https://img.shields.io/github/actions/workflow/status/kyledelfin2006/ausan-poultry-system/ci.yml?branch=main&label=CI&logo=github"></a>
   <img alt="CD: image publish, pull-based deploy" src="https://img.shields.io/badge/CD-pull--based-lightgrey?logo=github">
   <img alt="Java 25" src="https://img.shields.io/badge/Java-25-ED8B00?logo=openjdk&logoColor=white">
-  <img alt="Spring Boot 4.1.2" src="https://img.shields.io/badge/Spring%20Boot-4.1.2-6DB33F?logo=springboot&logoColor=white">
+  <img alt="Spring Boot 4.2.0" src="https://img.shields.io/badge/Spring%20Boot-4.2.0-6DB33F?logo=springboot&logoColor=white">
   <img alt="React 19: foundation built" src="https://img.shields.io/badge/React-19%20foundation-61DAFB?logo=react&logoColor=black">
   <img alt="TypeScript" src="https://img.shields.io/badge/TypeScript-5.9-3178C6?logo=typescript&logoColor=white">
   <img alt="PostgreSQL 17" src="https://img.shields.io/badge/PostgreSQL-17-4169E1?logo=postgresql&logoColor=white">
@@ -33,7 +33,7 @@ Before the system, stock, deliveries and money lived in paper logs, notepads and
 | Layer | Technology |
 |---|---|
 | Language / runtime | Java 25 |
-| Framework | Spring Boot 4.1 (Web MVC, Data JPA, Security, Validation, Actuator) |
+| Framework | Spring Boot 4.2.0 (Web MVC, Data JPA, Security, Validation, Actuator) |
 | Database | PostgreSQL 17, Flyway migrations |
 | Auth | Stateless JWT (HS256), username and password |
 | API contract | OpenAPI (springdoc), committed as `docs/api/openapi.json` |

@@ -18,7 +18,7 @@ and [ui-components.md](ui-components.md). If this page and the code disagree, th
 | 1 | Scaffold, API client, sign-in, password change, app frame, CI job | Done and merged (PR #28) |
 | 2 | Read-only catalog, stock overview, record movement, movement history | Done and merged (PR #29); review fixes pushed to `main` in `19cb3a19` |
 | 3 | Deliveries: quote endpoint, create, list, detail actions, customer slip | Built on branch `feat/ui-deliveries`, **PR #30 open** (check whether it has merged). Also on that branch: branches named Aklan Branch and Antique Branch (migration V7), *Clear all data* in demo mode, the ledger-tab navigation state, the redesigned demo panels, the pressed-state rule |
-| 4 | Dashboard and finance | **To do** (section 3) |
+| 4 | Dashboard and finance | **Implemented on `feat/ui-phase4-dashboard-finance`; frontend checks pass; real-backend verification is pending because Docker is unavailable** (section 3) |
 | 5 | Reports and CSV downloads | **To do** (section 4) |
 | 6 | Administration: catalog editing, reorder levels, users, audit trail | **To do** (section 5) |
 | 7 | Release: accessibility pass, real phones, docs | **To do** (section 6) |
@@ -100,15 +100,15 @@ movement, profit and inventory value are **omitted** (do not show empty tiles). 
 `GET /api/deliveries/summary` (counts), `GET /api/deliveries?status=ACTIVE&size=5` (on the road),
 `GET /api/stock/summary?lowOnly=true`, and `GET /api/reports/series?from&to&granularity=DAY` for the chart.
 
-- [ ] Figures for today and month to date. Owner adds cash movement, profit and inventory value.
-- [ ] Money still held (`retainedOnCancelledDeliveries`) with a link to the cancelled and returned deliveries.
-- [ ] Deliveries on the road (list of up to 5, link to `/deliveries?status=ACTIVE`) and low stock (link to
+- [x] Figures for today and month to date. Owner adds cash movement, profit and inventory value.
+- [x] Money still held (`retainedOnCancelledDeliveries`) with a link to the cancelled and returned deliveries.
+- [x] Deliveries on the road (list of up to 5, link to `/deliveries?status=ACTIVE`) and low stock (link to
       `/stock?low=1`).
-- [ ] Sales versus collections chart for the last 30 days. No chart library is installed yet: choose one (the plan
+- [x] Sales versus collections chart for the last 30 days. No chart library is installed yet: choose one (the plan
       named Recharts) or draw a small SVG; read the `dataviz` skill first if it is available. Accessible: a table
       alternative and no meaning by colour alone.
-- [ ] Each tile or list links to its filtered list (ui-design.md §7.2).
-- [ ] Do not invent a "big number, small label, gradient" hero; keep it a working overview.
+- [x] Each tile or list links to its filtered list (ui-design.md §7.2).
+- [x] Do not invent a "big number, small label, gradient" hero; keep it a working overview.
 
 ### 3.2 Finance ledger (`/finance`)
 
@@ -117,20 +117,20 @@ API: `GET /api/finance/entries?from&to&type&page&size` (paged, newest first). `E
 (always positive), `cashDirection`, `method`, `description`, `occurredOn`, `sourceType` / `sourceId`, `reversesId`,
 `createdAt`, `createdBy`.
 
-- [ ] Date range (default this month, at most 366 days) and type filter, kept in the address.
-- [ ] In or out shown by words and an arrow from the type (rules.md, Finance), never by a sign or colour alone.
-- [ ] Reversals linked to what they reverse; delivery entries link to `/deliveries/{sourceId}`.
-- [ ] Assistants see only sales and collections (the API filters; do not offer the other types in their filter).
-- [ ] CSV button for `GET /api/finance/entries.csv` (see 4.3 for how to download).
+- [x] Date range (default this month, at most 366 days) and type filter, kept in the address.
+- [x] In or out shown by words and an arrow from the type (rules.md, Finance), never by a sign or colour alone.
+- [x] Reversals linked to what they reverse; delivery entries link to `/deliveries/{sourceId}`.
+- [x] Assistants see only sales and collections (the API filters; do not offer the other types in their filter).
+- [x] CSV button for `GET /api/finance/entries.csv` (see 4.3 for how to download).
 
 ### 3.3 Record expense (`/finance/expense`, the (+) menu's *Record expense*)
 
 API: `POST /api/finance/expenses` with `amount` (2 decimals, `toMoneyInput`), `method`, `occurredOn`,
 `description`. Any role; assistants may backdate 7 days.
 
-- [ ] Form with amount, paid by, date, description; success panel with *Record another*; refresh the ledger and the
+- [x] Form with amount, paid by, date, description; success panel with *Record another*; refresh the ledger and the
       dashboard queries.
-- [ ] Expenses have no category in the API (ui-design.md §9): use the description; do not invent categories.
+- [x] Expenses have no category in the API (ui-design.md §9): use the description; do not invent categories.
 
 ## 4. Phase 5: reports (`/reports`)
 

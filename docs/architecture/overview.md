@@ -10,7 +10,7 @@ flowchart LR
     assistant([Assistant]) --> ui
     ui["Web frontend<br/>(React, not built yet)"] -- "HTTPS, JSON, Bearer JWT" --> app
     subgraph host["Docker host"]
-        app["Ausan Poultry System<br/>Spring Boot 4.1, Java 25"] -- "JDBC, Flyway" --> db[("PostgreSQL 17")]
+    app["Ausan Poultry System<br/>Spring Boot 4.2.0, Java 25"] -- "JDBC, Flyway" --> db[("PostgreSQL 17")]
     end
     ops([Operator]) -- "backup / restore scripts" --> db
     ops -- "/actuator/health" --> app
