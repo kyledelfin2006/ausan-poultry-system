@@ -39,8 +39,8 @@ class DemoDataTests {
     long count(String sql) { return jdbc.queryForObject(sql, Long.class); }
 
     /**
-     * The seeded state: the two accounts (and not the bootstrap owner), deliveries in every state, money still held on
-     * the cancelled and returned ones, and a low-stock product.
+     * The seeded state: the two accounts (and not the bootstrap owner), three light deliveries (two done, one on the
+     * road) with nothing cancelled or returned, no negative sales today, and a low-stock product.
      *
      * @throws Exception if a call fails
      */
@@ -51,10 +51,11 @@ class DemoDataTests {
         api.login(DemoMode.ASSISTANT.username(), DemoMode.ASSISTANT.password());
 
         String summary = api.call("GET", "/api/deliveries/summary", owner, null).body();
-        assertThat(summary).contains("\"active\":1", "\"done\":2", "\"cancelled\":1", "\"returned\":1");
-        // 70,000 cancelled and not refunded + 160,000 returned less a 100,000 refund.
+        assertThat(summary).contains("\"active\":1", "\"done\":2", "\"cancelled\":0", "\"returned\":0");
         String dashboard = api.call("GET", "/api/reports/dashboard", owner, null).body();
-        assertThat(field(dashboard, "retainedOnCancelledDeliveries")).isEqualTo("130000.00");
+        // Nothing is cancelled, so no money is held, and reversals must not push today's sales below zero.
+        assertThat(field(dashboard, "retainedOnCancelledDeliveries")).isEqualTo("0.00");
+        assertThat(dashboard).doesNotContain("\"netSales\":-");
         assertThat(api.call("GET", "/api/stock/summary?lowOnly=true", owner, null).body()).contains("Water jug");
     }
 

@@ -3,6 +3,7 @@ import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { http, HttpResponse } from 'msw';
 import { describe, expect, it } from 'vitest';
+import { manilaToday } from '@/lib/dates';
 import { axeViolations } from '@/test/axe';
 import { financeCalls, financeViewerIsAssistant } from '@/test/financeFixtures';
 import { assistantMe, server, signInAs } from '@/test/server';
@@ -84,7 +85,7 @@ describe('record expense', () => {
     await user.click(screen.getByRole('button', { name: 'Save expense' }));
 
     expect(await screen.findByText('Expense recorded.')).toBeInTheDocument();
-    expect(financeCalls.expenses).toEqual([{ amount: 1250.5, method: 'GCASH', occurredOn: '2026-12-06', description: 'Truck fuel' }]);
+    expect(financeCalls.expenses).toEqual([{ amount: 1250.5, method: 'GCASH', occurredOn: manilaToday(), description: 'Truck fuel' }]);
   });
 
   it('validates positive money, method and description before sending', async () => {

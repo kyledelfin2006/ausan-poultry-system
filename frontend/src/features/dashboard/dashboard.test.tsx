@@ -99,11 +99,24 @@ describe('dashboard on a day with cancellations', () => {
       http.get('*/api/reports/series', () => HttpResponse.json({ granularity: 'DAY', points: [{ from: '2026-12-05', to: '2026-12-05', netSales: 90000, netCollected: 80000 }, { from: '2026-12-06', to: '2026-12-06', netSales: -70000, netCollected: 60000 }] })),
     );
     renderApp('/', { signedIn: true });
-    expect(await screen.findByText((_, el) => el?.tagName === 'P' && el.textContent === 'Net sales are -₱70,000.00 today after cancellations, with ₱60,000.00 collected.')).toBeInTheDocument();
+    expect(await screen.findByText((_, el) => el?.tagName === 'P' && el.textContent === 'No new sales today. Cancellations and returns took back ₱70,000.00 of earlier sales, with ₱60,000.00 collected.')).toBeInTheDocument();
     expect(await screen.findByText(/Net sales are not above zero/)).toBeInTheDocument();
+    expect(screen.queryByText(/Net sales are -/)).not.toBeInTheDocument();
     const chart = await screen.findByRole('group', { name: /Sales and collections per day/ });
     act(() => chart.focus());
     expect(within(chart).getByRole('status')).toHaveTextContent(/sales -₱70,000\.00, collected ₱60,000\.00/);
+  });
+});
+
+describe('dashboard on a day of refunds only', () => {
+  it('says money was refunded instead of printing negative figures', async () => {
+    server.use(
+      http.get('*/api/reports/dashboard', () => HttpResponse.json({ today: { netSales: -160000, netCollected: -100000 }, monthToDate: {}, lowStockProducts: 0, retainedOnCancelledDeliveries: 0 })),
+    );
+    renderApp('/', { signedIn: true });
+    expect(await screen.findByText((_, el) => el?.tagName === 'P' && el.textContent === 'No new sales today. Cancellations and returns took back ₱160,000.00 of earlier sales, and ₱100,000.00 was refunded.')).toBeInTheDocument();
+    expect(screen.queryByText(/-₱/)).not.toBeInTheDocument();
+    expect(await screen.findByText(/refunded today/)).toBeInTheDocument();
   });
 });
 

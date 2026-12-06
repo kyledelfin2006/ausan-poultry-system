@@ -4,7 +4,7 @@ Field shapes, limits and statuses are in `openapi.json`. This page holds the beh
 
 ## Catalog
 
-Reading is open to both roles; writing is OWNER only. Records are deactivated, never deleted. A **package** is a fixed set of products sold together at a fixed price (seed: Small 70,000, Medium 160,000, Commercial 700,000 PHP). Customers buy packages, not single products. There are no transfers between branches: each branch's stock is separate.
+Reading is open to both roles; writing is OWNER only. Records are deactivated, never deleted. A **package** is a fixed set of products sold together at a fixed price (seed: Small 55,000, Medium 120,000, Commercial 480,000 PHP). Customers buy packages, not single products. There are no transfers between branches: each branch's stock is separate.
 
 ## Stock
 
