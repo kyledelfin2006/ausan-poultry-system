@@ -491,7 +491,7 @@ src/test/java/kyle/poultry/      tests
 1. Read [AGENTS.md](AGENTS.md) for the architecture rules and invariants. Branch from `main` and open a pull request; CI must pass.
 2. Run `./mvnw verify` locally (Docker running) before pushing.
 3. Follow the [pull request template](.github/pull_request_template.md): tests for new behaviour, API changes reflected in `docs/api/` and the OpenAPI snapshot, decisions recorded in `docs/architecture/decisions.md`, modules talking only through `*Api` interfaces.
-4. Never edit an applied Flyway migration (V1-V6 and any applied later): changing one breaks every existing database. Add a new migration. V1-V6 are a squashed baseline written before the first deployment; from the first deployed database onward this rule is strict.
+4. Flyway migrations: in development or demo, fold a small change into the existing file and recreate your database; add a new file for a big change. Once a database in production holds real data, never edit an applied migration. Full rule: [data model](docs/architecture/data-model.md#4-migration-rules).
 
 Code documentation standard:
 

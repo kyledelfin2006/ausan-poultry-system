@@ -78,7 +78,7 @@ class DeliveryApiTests {
         var products = call("GET", "/api/products", owner, null);
         assertThat(products.body()).contains("Feeders", "\"Feed\"", "\"unit\":\"bag\"");
 
-        // V7 renamed the V2 placeholders to the real branches, in order.
+        // V2 seeds the two real branches, in order.
         assertThat(jdbc.queryForList("select name from branch where id in (1, 2) order by id", String.class))
                 .containsExactly("Aklan Branch", "Antique Branch");
     }
