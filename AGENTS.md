@@ -97,7 +97,7 @@ audit passwords or tokens. Authorization is tested by a security matrix. See [do
 ## Database and migrations
 
 Flyway migrations in `src/main/resources/db/migration` are the only way the schema changes; Hibernate only validates.
-The baseline is V1-V6 (one per module), squashed before the first deployment; V7 names the two branches.
+The baseline is V1-V6 (one per module), squashed before the first deployment; V7 names the two branches; V8 re-prices Package Commercial.
 
 - Never edit an applied migration: add a new one **above the highest number** (`outOfOrder` is off).
 - A new `not null` column on a table with data needs a default or a backfill in the same migration.

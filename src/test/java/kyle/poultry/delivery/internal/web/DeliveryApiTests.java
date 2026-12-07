@@ -73,7 +73,7 @@ class DeliveryApiTests {
         var packages = call("GET", "/api/packages", owner, null);
         assertThat(packages.statusCode()).isEqualTo(200);
         assertThat(packages.body()).contains("Package Small", "Package Medium", "Package Commercial",
-                "PKG-RTL-SML", "55000.00", "120000.00", "480000.00");
+                "PKG-RTL-SML", "55000.00", "120000.00", "410000.00");
 
         var products = call("GET", "/api/products", owner, null);
         assertThat(products.body()).contains("Feeders", "\"Feed\"", "\"unit\":\"bag\"");
