@@ -131,7 +131,9 @@ Sources: `reports/dashboard`, `reports/series`, `deliveries/summary`, `deliverie
 
 ### 7.3 New delivery (most important)
 Steps on one page: **branch → packages and quantities → customer, destination, driver, start time → payment method → review**.
-- Package cards show name, price and contents; optional price override per line.
+- Packages are a list: **Add** chooses one, a stepper counts it (**Remove** at 1), and its contents are a load list (count over product) that follows the quantity. Only a chosen package is boxed and offers **Change price**.
+- A chosen package with an empty or invalid quantity blocks saving; it is never silently dropped. No total is shown while one is invalid, being re-priced, or before a branch is chosen.
+- Below desktop width a running total with **Continue to trip** stays in view above the phone's bottom bar.
 - The review is priced by the server (`POST /api/deliveries/quote`): lines, total, and every product needed against the branch's balance with shortfalls flagged before submit (advisory; creating still decides). The browser does no money arithmetic ([guide](../api/integration-guide.md#4-money-dates-numbers)).
 - One `Idempotency-Key` per submission, reused on retry. `409 CONFLICT`: nothing was saved, refresh balances and keep the form.
 

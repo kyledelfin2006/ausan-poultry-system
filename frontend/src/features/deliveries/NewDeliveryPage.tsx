@@ -14,33 +14,27 @@ import * as z from 'zod';
 import { Link, useNavigate } from 'react-router';
 import { useQueryClient } from '@tanstack/react-query';
 import { ApiError, describeError } from '@/api/errors';
-import type { DeliveryQuote, PaymentMethod, SalesPackage } from '@/api/types';
+import type { DeliveryQuote, PaymentMethod } from '@/api/types';
 import { useSession } from '@/auth/session';
 import { PageHeader } from '@/components/layout/PageHeader';
 import { Alert } from '@/components/ui/Alert';
 import { Button, buttonStyles } from '@/components/ui/Button';
-import { CheckboxField, SelectField, TextField } from '@/components/ui/Field';
+import { SelectField, TextField } from '@/components/ui/Field';
 import { Money } from '@/components/ui/Money';
 import { ErrorState, Skeleton } from '@/components/ui/States';
 import { StatusBadge } from '@/components/ui/StatusBadge';
 import { branchName, useBranches, usePackages } from '@/features/catalog/queries';
 import { addDays, manilaLocalToInstant, manilaNowLocal, manilaToday } from '@/lib/dates';
-import { toMoneyInput } from '@/lib/money';
 import { formatQuantity } from '@/lib/numbers';
 import { paymentMethods } from '@/lib/paymentMethods';
-import { useCreateDelivery, useQuote, type QuoteLine } from './queries';
+import { toLines, type LineDraft } from './lines';
+import { PackagePicker, type Pricing } from './PackagePicker';
+import { useCreateDelivery, useQuote } from './queries';
 
 /** How far back an assistant may date a delivery (docs/api/rules.md, dates). */
 const ASSISTANT_BACKDATE_DAYS = 7;
 /** How often a submission still running elsewhere (409 REQUEST_IN_PROGRESS) is retried with the same key. */
 const IN_PROGRESS_RETRIES = 3;
-
-/** A package's quantity and optional price override, as typed. */
-interface LineDraft {
-  quantity: string;
-  overridePrice: boolean;
-  price: string;
-}
 
 const tripSchema = (now: string, earliest: string | undefined) =>
   z
@@ -59,34 +53,6 @@ const tripSchema = (now: string, earliest: string | undefined) =>
     });
 type Trip = z.infer<ReturnType<typeof tripSchema>>;
 
-/** Package contents in a few words: "24 Chicken, 2 Cage, ...". */
-function contents(pkg: SalesPackage): string {
-  return (pkg.items ?? []).map((i) => `${formatQuantity(i.quantity ?? 0)} ${i.productName}`).join(', ');
-}
-
-/** Valid lines only, for the quote and the request: whole quantities above 0 and, if overridden, a valid price. */
-function toLines(drafts: Record<number, LineDraft>): { lines: QuoteLine[]; problems: Record<number, string> } {
-  const lines: QuoteLine[] = [];
-  const problems: Record<number, string> = {};
-  for (const [id, d] of Object.entries(drafts)) {
-    const q = d.quantity.trim();
-    if (!q) continue;
-    if (!/^\d+$/.test(q) || Number(q) <= 0) {
-      problems[Number(id)] = 'Enter a whole number above 0';
-      continue;
-    }
-    if (d.overridePrice) {
-      const price = toMoneyInput(d.price);
-      if (price === null || Number(price) <= 0) {
-        problems[Number(id)] = 'Enter a price above 0 with at most 2 decimals';
-        continue;
-      }
-      lines.push({ packageId: Number(id), quantity: Number(q), unitPrice: Number(price) });
-    } else lines.push({ packageId: Number(id), quantity: Number(q) });
-  }
-  return { lines, problems };
-}
-
 export function NewDeliveryPage() {
   const { can } = useSession();
   const navigate = useNavigate();
@@ -101,7 +67,7 @@ export function NewDeliveryPage() {
 
   const now = manilaNowLocal();
   const earliest = can('BACKDATE_FREELY') ? undefined : addDays(manilaToday(), -ASSISTANT_BACKDATE_DAYS);
-  const { register, handleSubmit, watch, formState } = useForm<Trip>({
+  const { register, handleSubmit, watch, setFocus, formState } = useForm<Trip>({
     resolver: zodResolver(tripSchema(now, earliest)),
     defaultValues: { fromBranchId: '', customerName: '', destination: '', driverName: '', startedAt: now, paymentMethod: '' },
   });
@@ -109,13 +75,22 @@ export function NewDeliveryPage() {
   const { lines, problems } = toLines(drafts);
   const quote = useQuote(branchId ? Number(branchId) : undefined, lines);
 
-  const setDraft = (id: number, patch: Partial<LineDraft>) =>
-    setDrafts((d) => ({ ...d, [id]: { quantity: '', overridePrice: false, price: '', ...d[id], ...patch } }));
+  const invalid = Object.keys(problems).length > 0;
+
+  const changeDraft = (id: number, draft: LineDraft | null) => {
+    setLinesError(null);
+    setDrafts((current) => {
+      const next = { ...current };
+      if (draft) next[id] = draft;
+      else delete next[id];
+      return next;
+    });
+  };
 
   const onSubmit = handleSubmit(async (trip) => {
     setSubmitError(null);
-    if (lines.length === 0 || Object.keys(problems).length > 0) {
-      setLinesError(Object.keys(problems).length > 0 ? 'Fix the package quantities and prices marked below' : 'Add at least one package');
+    if (lines.length === 0 || invalid) {
+      setLinesError(invalid ? 'Fix the packages marked below' : 'Add at least one package');
       document.getElementById('packages')?.focus();
       return;
     }
@@ -172,6 +147,17 @@ export function NewDeliveryPage() {
 
   const activeBranches = branches.data.filter((b) => b.active !== false);
   const activePackages = packages.data.filter((p) => p.active !== false);
+  const branch = branchId ? branchName(branches.data, Number(branchId)) : undefined;
+  // An amount is shown only if it prices exactly what is on screen: never an invalid or an outdated selection.
+  const pricing: Pricing = !branch
+    ? { state: 'no-branch' }
+    : invalid
+      ? { state: 'invalid' }
+      : quote.isError
+        ? { state: 'failed' }
+        : quote.data && !quote.isPlaceholderData && lines.length > 0
+          ? { state: 'ready', quote: quote.data, branch }
+          : { state: 'updating' };
   const section = 'flex flex-col gap-4 rounded-[var(--radius-card)] border border-border bg-surface p-4 shadow-[var(--shadow-card)] tablet:p-6';
 
   return (
@@ -194,57 +180,21 @@ export function NewDeliveryPage() {
 
           <section aria-labelledby="step-packages" className={section}>
             <h2 id="step-packages" className="text-xl">
-              2. Packages
+              2. Choose packages
             </h2>
-            {/* Focus target when no package is chosen; the message is announced as an alert. */}
-            <div id="packages" tabIndex={-1} className="outline-none">
+            {/* Focus target when saving is refused here; the message is announced as an alert. */}
+            <div id="packages" tabIndex={-1} className={linesError ? 'outline-none' : 'sr-only'}>
               {linesError ? <Alert tone="error">{linesError}</Alert> : null}
             </div>
-            <ul className="flex flex-col gap-3">
-              {activePackages.map((pkg) => {
-                const d = drafts[pkg.id!] ?? { quantity: '', overridePrice: false, price: '' };
-                return (
-                  <li key={pkg.id} className="rounded-[var(--radius-control)] border border-border p-4">
-                    <div className="flex flex-wrap items-start justify-between gap-3">
-                      <div className="min-w-0 flex-[1_1_14rem]">
-                        <h3 className="text-lg">{pkg.name}</h3>
-                        <p className="text-sm text-muted">{contents(pkg)}</p>
-                        <p className="mt-1">
-                          <Money amount={pkg.price ?? 0} className="font-semibold" /> <span className="text-sm text-muted">each</span>
-                        </p>
-                      </div>
-                      <TextField
-                        className="w-32"
-                        label={`How many ${pkg.name}`}
-                        inputMode="numeric"
-                        autoComplete="off"
-                        value={d.quantity}
-                        onChange={(e) => setDraft(pkg.id!, { quantity: e.target.value })}
-                        error={problems[pkg.id!] && !problems[pkg.id!]!.includes('price') ? problems[pkg.id!] : undefined}
-                      />
-                    </div>
-                    <div className="mt-2 flex flex-wrap items-end gap-4">
-                      <CheckboxField
-                        label="Change the price for this delivery"
-                        checked={d.overridePrice}
-                        onChange={(e) => setDraft(pkg.id!, { overridePrice: e.target.checked })}
-                      />
-                      {d.overridePrice ? (
-                        <TextField
-                          className="w-48"
-                          label={`Price of one ${pkg.name} (₱)`}
-                          inputMode="decimal"
-                          autoComplete="off"
-                          value={d.price}
-                          onChange={(e) => setDraft(pkg.id!, { price: e.target.value })}
-                          error={problems[pkg.id!]?.includes('price') ? problems[pkg.id!] : undefined}
-                        />
-                      ) : null}
-                    </div>
-                  </li>
-                );
-              })}
-            </ul>
+            <PackagePicker
+              packages={activePackages}
+              drafts={drafts}
+              problems={problems}
+              pricing={pricing}
+              canManageCatalog={can('MANAGE_CATALOG')}
+              onChange={changeDraft}
+              onContinue={() => setFocus('customerName')}
+            />
           </section>
 
           <section aria-labelledby="step-trip" className={section}>
@@ -287,8 +237,9 @@ export function NewDeliveryPage() {
             5. Review
           </h2>
           <Review
-            branch={branchId ? branchName(branches.data, Number(branchId)) : undefined}
+            branch={branch}
             hasLines={lines.length > 0}
+            invalid={invalid}
             quote={quote.data}
             pending={quote.isFetching && !quote.data}
             error={quote.isError ? quote.error : null}
@@ -302,10 +253,10 @@ export function NewDeliveryPage() {
           ) : null}
           <Button type="submit" block busy={formState.isSubmitting || create.isPending}>
             Create delivery
-            {quote.data && !quote.isPlaceholderData ? (
+            {pricing.state === 'ready' ? (
               <>
                 {' '}
-                · <Money amount={quote.data.total ?? 0} />
+                · <Money amount={pricing.quote.total ?? 0} />
               </>
             ) : null}
           </Button>
@@ -319,7 +270,9 @@ export function NewDeliveryPage() {
 }
 
 /** The server-priced lines, the total, and the stock the packages need against the branch. */
-function Review({ branch, hasLines, quote, pending, error }: { branch?: string; hasLines: boolean; quote?: DeliveryQuote; pending: boolean; error: unknown }) {
+function Review({ branch, hasLines, invalid, quote, pending, error }: { branch?: string; hasLines: boolean; invalid: boolean; quote?: DeliveryQuote; pending: boolean; error: unknown }) {
+  // A total that leaves out a chosen package would be read as the whole sale.
+  if (invalid) return <p className="text-muted">Fix the marked packages to see the total.</p>;
   if (!branch || !hasLines) return <p className="text-muted">Choose a branch and at least one package to see the total and the stock it needs.</p>;
   if (error) return <Alert tone="error">{describeError(error)}</Alert>;
   if (pending || !quote) return <Skeleton lines={4} label="Pricing the delivery" />;
