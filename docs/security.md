@@ -53,7 +53,7 @@ Identity is trusted only at the converter: signature and expiry, **then** a data
 
 ## 4. Controls
 
-- **Authentication.** JWT HS256 with claims `sub`, `username`, `role` (informational), `ver`, `iat`, `exp`. A bootstrap or owner-reset password sets `must_change_password`; until changed, business routes allow only profile, logout and password change.
+- **Authentication.** JWT HS256 with claims `sub`, `username`, `role` (informational), `ver`, `iat`, `exp`. A bootstrap password, a new user's first password and an owner-reset password set `must_change_password`; until changed, business routes allow only profile, logout and password change.
 - **Authorisation.** Two roles. Giving an assistant a capability is one edit in `Capability.grantedTo`; the matrix test, the OpenAPI snapshot (`x-roles`) and `CapabilityTests` fail until it is made on purpose.
 - **Browser access.** No cookies, so CSRF is off on purpose. Keep the token in memory (or `sessionStorage`), never `localStorage` or a URL, and give the UI its own CSP. Set `APP_CORS_ALLOWED_ORIGINS` to the UI's exact origin before the first production deploy; the `prod` default is none. If a cookie is ever introduced, revisit CSRF and credentials first.
 - **Transport.** Production Compose is direct access with `server.forward-headers-strategy=none`, so throttling uses the socket peer and ignores `X-Forwarded-*`. The app's plain-HTTP port is published on all interfaces by default; set `APP_BIND=127.0.0.1` behind a same-host TLS proxy, otherwise treat it as LAN-only. Terminate TLS before internet exposure. Before adding a proxy, configure and verify a trusted address chain and block direct access to the app port.

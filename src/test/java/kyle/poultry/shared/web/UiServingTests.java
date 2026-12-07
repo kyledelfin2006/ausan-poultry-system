@@ -2,7 +2,12 @@ package kyle.poultry.shared.web;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import java.io.ByteArrayInputStream;
+import java.net.URI;
+import java.net.http.HttpClient;
+import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
+import java.util.zip.GZIPInputStream;
 import kyle.poultry.TestcontainersConfiguration;
 import kyle.poultry.support.HttpApiClient;
 import org.junit.jupiter.api.Tag;
@@ -74,6 +79,25 @@ class UiServingTests {
         assertThat(header(asset, "Cache-Control")).contains("max-age=31536000", "immutable");
         assertThat(get("/assets/missing.js").statusCode()).isEqualTo(404);
         assertThat(get("/missing.png").statusCode()).isEqualTo(404);
+    }
+
+    /**
+     * A browser that accepts gzip gets the bundles compressed, with the same bytes inside; one that does not gets them
+     * as they are.
+     *
+     * @throws Exception if a call fails
+     */
+    @Test
+    void bundlesAreCompressedForClientsThatAcceptIt() throws Exception {
+        var request = HttpRequest.newBuilder(URI.create("http://localhost:" + port + "/assets/large-test.js"));
+        var client = HttpClient.newHttpClient();
+        var plain = client.send(request.build(), HttpResponse.BodyHandlers.ofByteArray());
+        var zipped = client.send(request.header("Accept-Encoding", "gzip").build(), HttpResponse.BodyHandlers.ofByteArray());
+
+        assertThat(header(plain, "Content-Encoding")).isNull();
+        assertThat(header(zipped, "Content-Encoding")).isEqualTo("gzip");
+        assertThat(zipped.body().length).isLessThan(plain.body().length / 2);
+        assertThat(new GZIPInputStream(new ByteArrayInputStream(zipped.body())).readAllBytes()).isEqualTo(plain.body());
     }
 
     /**

@@ -6,7 +6,7 @@
 import { useMemo, useState, type ReactNode } from 'react';
 import { Controller, useForm, useWatch } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
-import { z } from 'zod';
+import * as z from 'zod';
 import { Link, useSearchParams } from 'react-router';
 import { ArrowDownToLine, ArrowUpFromLine, Gift, PackageOpen, Scale, ShoppingCart } from 'lucide-react';
 import { ApiError, describeError } from '@/api/errors';

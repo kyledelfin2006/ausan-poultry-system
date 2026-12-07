@@ -381,7 +381,7 @@ class ReportTests {
         call("POST", "/api/users", ownerToken,
                 "{\"username\":\"assistant-rpt\",\"password\":\"assistant-password\","
                         + "\"displayName\":\"A\",\"role\":\"ASSISTANT\"}");
-        String assistant = login("assistant-rpt", "assistant-password");
+        String assistant = new kyle.poultry.support.HttpApiClient(port).replaceTemporaryPassword("assistant-rpt", "assistant-password", "assistant-password-2");
         String period = "?from=2019-05-01&to=2019-05-31";
 
         assertThat(call("GET", "/api/reports/summary" + period, null, null).statusCode()).isEqualTo(401);

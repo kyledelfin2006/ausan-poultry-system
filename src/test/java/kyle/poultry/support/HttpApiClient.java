@@ -64,6 +64,23 @@ public final class HttpApiClient {
     }
 
     /**
+     * Does what a new or reset user must do before anything else: signs in with the temporary password and replaces
+     * it.
+     *
+     * @param user      login name
+     * @param temporary the password the owner chose
+     * @param chosen    the user's own password from now on
+     * @return a token for the new password
+     * @throws Exception if a call fails
+     */
+    public String replaceTemporaryPassword(String user, String temporary, String chosen) throws Exception {
+        var r = call("POST", "/api/auth/password", login(user, temporary),
+                "{\"currentPassword\":\"%s\",\"newPassword\":\"%s\"}".formatted(temporary, chosen));
+        assertThat(r.statusCode()).as(r.body()).isEqualTo(204);
+        return login(user, chosen);
+    }
+
+    /**
      * Logs in as the owner account that the test configuration creates at startup.
      *
      * @return the owner's token
@@ -94,7 +111,8 @@ public final class HttpApiClient {
     public record NewUser(long id, String username) {}
 
     /**
-     * Creates a user with a random name through the API and returns both id and name.
+     * Creates a user with a random name through the API, replaces the temporary password with {@link #PASSWORD} so
+     * the account is ready to use, and returns both id and name.
      *
      * @param ownerToken an owner's token
      * @param role       {@code OWNER} or {@code ASSISTANT}
@@ -104,8 +122,9 @@ public final class HttpApiClient {
     public NewUser createUserWithId(String ownerToken, String role) throws Exception {
         String username = role.toLowerCase() + "-" + UUID.randomUUID().toString().substring(0, 8);
         var r = call("POST", "/api/users", ownerToken,
-                "{\"username\":\"%s\",\"password\":\"%s\",\"displayName\":\"Test\",\"role\":\"%s\"}".formatted(username, PASSWORD, role));
+                "{\"username\":\"%s\",\"password\":\"%s\",\"displayName\":\"Test\",\"role\":\"%s\"}".formatted(username, PASSWORD + "-temporary", role));
         assertThat(r.statusCode()).as(r.body()).isEqualTo(201);
+        replaceTemporaryPassword(username, PASSWORD + "-temporary", PASSWORD);
         return new NewUser(Long.parseLong(field(r.body(), "id")), username);
     }
 

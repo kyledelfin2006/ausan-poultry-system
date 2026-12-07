@@ -39,7 +39,7 @@ interface StockRow {
   averageCost: number;
 }
 
-const reorderLevels: Record<number, number> = { 6: 10 };
+export const reorderLevels: Record<number, number> = { 6: 10 };
 let stock: StockRow[] = [];
 let movements: Movement[] = [];
 let nextId = 100;

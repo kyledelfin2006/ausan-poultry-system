@@ -88,7 +88,7 @@ class ApiSecurityTests {
                 "{\"username\":\"assistant-it\",\"password\":\"assistant-password\",\"displayName\":\"Assistant\",\"role\":\"ASSISTANT\"}");
         assertThat(created.statusCode()).isEqualTo(201);
 
-        String assistant = login("assistant-it", "assistant-password");
+        String assistant = new kyle.poultry.support.HttpApiClient(port).replaceTemporaryPassword("assistant-it", "assistant-password", "assistant-password-2");
         assertThat(call("GET", "/api/products", assistant, null).statusCode()).isEqualTo(200);
         assertThat(call("POST", "/api/products", assistant, "{\"name\":\"Feed\",\"unit\":\"kg\"}").statusCode()).isEqualTo(403);
         assertThat(call("POST", "/api/users", assistant,
@@ -136,7 +136,7 @@ class ApiSecurityTests {
         String owner = login(TestcontainersConfiguration.OWNER_USERNAME, TestcontainersConfiguration.OWNER_PASSWORD);
         call("POST", "/api/users", owner,
                 "{\"username\":\"assistant-fin\",\"password\":\"assistant-password\",\"displayName\":\"A\",\"role\":\"ASSISTANT\"}");
-        String assistant = login("assistant-fin", "assistant-password");
+        String assistant = new kyle.poultry.support.HttpApiClient(port).replaceTemporaryPassword("assistant-fin", "assistant-password", "assistant-password-2");
 
         String today = java.time.LocalDate.now(java.time.ZoneId.of("Asia/Manila")).toString();
         var created = call("POST", "/api/finance/expenses", assistant,

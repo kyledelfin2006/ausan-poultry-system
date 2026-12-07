@@ -122,11 +122,11 @@ class AuditTrailTests {
 
         var rows = rows("USER", user.id());
         assertThat(rows).extracting(r -> r.get("action"))
-                .containsExactly("CREATED", "UPDATED", "PASSWORD_RESET", "PASSWORD_CHANGED", "SIGNED_OUT");
-        assertThat(rows.get(1).get("summary").toString()).contains("displayName: Test -> Promoted", "role: ASSISTANT -> OWNER");
+                .containsExactly("CREATED", "PASSWORD_CHANGED", "UPDATED", "PASSWORD_RESET", "PASSWORD_CHANGED", "SIGNED_OUT");
+        assertThat(rows.get(2).get("summary").toString()).contains("displayName: Test -> Promoted", "role: ASSISTANT -> OWNER");
         // The password-changing actions are attributed to the people who did them.
-        assertThat(rows.get(2)).containsEntry("actor_username", TestcontainersConfiguration.OWNER_USERNAME);
-        assertThat(rows.get(3)).containsEntry("actor_username", user.username());
+        assertThat(rows.get(3)).containsEntry("actor_username", TestcontainersConfiguration.OWNER_USERNAME);
+        assertThat(rows.get(4)).containsEntry("actor_username", user.username());
         // No secret material anywhere in the trail.
         for (var row : rows) {
             assertThat(row.get("summary").toString()).doesNotContain(PASSWORD, "reset-by-the-owner", "changed-by-the-user", "$2", "eyJ");

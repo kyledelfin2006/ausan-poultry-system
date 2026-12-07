@@ -1,6 +1,6 @@
 /** Expense form for both capabilities, with Manila date limits and no browser-side money calculations. */
 import { useMemo, useState } from 'react';
-import { z } from 'zod';
+import * as z from 'zod';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useForm } from 'react-hook-form';
 import { Link } from 'react-router';

@@ -19,7 +19,7 @@ During development either call `http://localhost:8080` directly (CORS allows `:5
 export default defineConfig({ server: { proxy: { '/api': 'http://localhost:8080' } } });
 ```
 
-The first OWNER comes from the `APP_BOOTSTRAP_OWNER_*` variables ([README](../../README.md#quick-start)); create an assistant with `POST /api/users` to test the other role.
+The first OWNER comes from the `APP_BOOTSTRAP_OWNER_*` variables ([README](../../README.md#quick-start)); create an assistant with `POST /api/users` to test the other role (it must replace that first password with `POST /api/auth/password` before anything else).
 
 ## 2. Session lifecycle
 

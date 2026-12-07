@@ -107,7 +107,7 @@ class UserAdministrationTests {
     record Created(long id, String username) {}
 
     /**
-     * Creates a user through the API.
+     * Creates a user through the API and replaces its temporary password, so it is ready to use.
      *
      * @param ownerToken token of an owner
      * @param role OWNER or ASSISTANT
@@ -116,8 +116,9 @@ class UserAdministrationTests {
     Created createUser(String ownerToken, String role) throws Exception {
         String username = role.toLowerCase() + "-" + UUID.randomUUID().toString().substring(0, 8);
         var r = call("POST", "/api/users", ownerToken,
-                "{\"username\":\"%s\",\"password\":\"%s\",\"displayName\":\"Test\",\"role\":\"%s\"}".formatted(username, PASSWORD, role));
+                "{\"username\":\"%s\",\"password\":\"%s\",\"displayName\":\"Test\",\"role\":\"%s\"}".formatted(username, PASSWORD + "-temporary", role));
         assertThat(r.statusCode()).isEqualTo(201);
+        new kyle.poultry.support.HttpApiClient(port).replaceTemporaryPassword(username, PASSWORD + "-temporary", PASSWORD);
         var m = Pattern.compile("\"id\":(\\d+)").matcher(r.body());
         assertThat(m.find()).isTrue();
         return new Created(Long.parseLong(m.group(1)), username);

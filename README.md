@@ -40,7 +40,7 @@ Before the system, stock, deliveries and money lived in paper logs, notepads and
 | Tests | JUnit 5, Testcontainers (real PostgreSQL), ArchUnit, JaCoCo, Spring REST Docs |
 | Packaging | Docker (multi-stage, layered jar), Docker Compose |
 | CI | GitHub Actions, Dependabot |
-| Frontend | React 19, Vite, TypeScript, Tailwind CSS, TanStack Query, in `frontend/`, served by the Spring Boot app from the same image: **foundation built** (sign-in, app shell, settings) |
+| Frontend | React 19, Vite, TypeScript, Tailwind CSS, TanStack Query, in `frontend/`, served by the Spring Boot app from the same image: **all screens built**; the release pass (screen reader, real phones) remains |
 
 ## Table of Contents
 
@@ -512,7 +512,7 @@ Code documentation standard:
 | Image publish to GHCR on `main` (`publish-image`) | built, first run pending |
 | Pull-based deploy with backup and rollback (`scripts/deploy.ps1`) | built, not yet run end to end |
 | API contract (OpenAPI, stable error codes, frontend docs) | built |
-| Frontend foundation: sign-in, password change, app shell, API client, CI job | built, tested (screens follow in phases 2-6 of [the UI plan](docs/design/ui-implementation-plan.md)) |
+| Frontend screens: dashboard, deliveries, stock, finance, reports, catalog, users, audit trail ([UI plan](docs/design/ui-implementation-plan.md), phases 1-6) | built, tested; release pass (phase 7) to do |
 | One application image serving UI and API; Docker demo stack (`compose.demo.yaml`) | built, tested |
 
 ## License

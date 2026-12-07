@@ -105,6 +105,11 @@ public final class ApiTestClient {
                         .formatted(username));
         if (created.statusCode() != 201)
             throw new IllegalStateException("Could not create assistant: " + created.statusCode() + " " + created.body());
-        return login(username, "assistant-password");
+        // The owner's password is temporary: replace it as the new user would before doing anything else.
+        var changed = json("POST", "/api/auth/password", login(username, "assistant-password"),
+                "{\"currentPassword\":\"assistant-password\",\"newPassword\":\"assistant-password-2\"}");
+        if (changed.statusCode() != 204)
+            throw new IllegalStateException("Could not set the assistant's password: " + changed.statusCode() + " " + changed.body());
+        return login(username, "assistant-password-2");
     }
 }

@@ -43,7 +43,7 @@ class UserServiceUnitTests {
         when(users.saveAndFlush(any(AppUser.class)))
                 .thenThrow(new DataIntegrityViolationException("duplicate username", databaseViolation));
 
-        assertThatThrownBy(() -> service.create("maria", "a-long-enough-password", "Maria", Role.ASSISTANT))
+        assertThatThrownBy(() -> service.create("maria", "a-long-enough-password", "Maria", Role.ASSISTANT, true))
                 .isInstanceOf(ConflictException.class).hasMessage("Username already taken");
         verifyNoInteractions(audit);
     }
@@ -57,7 +57,7 @@ class UserServiceUnitTests {
         var failure = new DataIntegrityViolationException("other constraint", databaseViolation);
         when(users.saveAndFlush(any(AppUser.class))).thenThrow(failure);
 
-        assertThatThrownBy(() -> service.create("maria", "a-long-enough-password", "Maria", Role.ASSISTANT))
+        assertThatThrownBy(() -> service.create("maria", "a-long-enough-password", "Maria", Role.ASSISTANT, true))
                 .isSameAs(failure);
         verifyNoInteractions(audit);
     }

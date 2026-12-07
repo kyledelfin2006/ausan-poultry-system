@@ -5,7 +5,7 @@
 import { useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
-import { z } from 'zod';
+import * as z from 'zod';
 import { api, call } from '@/api/client';
 import { ApiError, describeError } from '@/api/errors';
 import { useSession } from '@/auth/session';

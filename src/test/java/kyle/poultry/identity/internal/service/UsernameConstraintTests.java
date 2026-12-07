@@ -44,9 +44,9 @@ class UsernameConstraintTests {
     @Test
     void serviceRejectsAnExistingUsernameWithTheConflictError() {
         String name = "dup-" + UUID.randomUUID().toString().substring(0, 8);
-        service.create(name, "a-long-enough-password", "First", Role.ASSISTANT);
+        service.create(name, "a-long-enough-password", "First", Role.ASSISTANT, true);
 
-        assertThatThrownBy(() -> service.create(name, "a-long-enough-password", "Second", Role.ASSISTANT))
+        assertThatThrownBy(() -> service.create(name, "a-long-enough-password", "Second", Role.ASSISTANT, true))
                 .isInstanceOf(ConflictException.class).hasMessage("Username already taken");
     }
 }

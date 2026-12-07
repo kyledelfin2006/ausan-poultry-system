@@ -66,3 +66,11 @@ export function manilaNowLocal(nowMs: number = clock.now()): string {
 export function manilaLocalToInstant(local: string): string {
   return new Date(`${local}:00+08:00`).toISOString();
 }
+
+/** Whether a string, such as an address parameter, is a real `yyyy-MM-dd` calendar date. */
+export function isCalendarDay(value: string | null): value is string {
+  if (!value || !/^\d{4}-\d{2}-\d{2}$/.test(value)) return false;
+  const [year, month, day] = value.split('-').map(Number) as [number, number, number];
+  const date = new Date(Date.UTC(year, month - 1, day));
+  return date.getUTCFullYear() === year && date.getUTCMonth() === month - 1 && date.getUTCDate() === day;
+}

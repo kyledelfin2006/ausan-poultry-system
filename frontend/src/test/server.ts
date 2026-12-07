@@ -6,6 +6,7 @@ import { stockHandlers } from './stockFixtures';
 import { deliveryHandlers } from './deliveryFixtures';
 import { financeHandlers } from './financeFixtures';
 import { reportHandlers } from './reportFixtures';
+import { adminHandlers } from './adminFixtures';
 
 export const ownerMe: Me = {
   id: 1,
@@ -57,4 +58,4 @@ export const demoOn = http.get('*/api/demo', () =>
   }),
 );
 
-export const server = setupServer(...signInAs(ownerMe), demoOff, ...stockHandlers, ...deliveryHandlers, ...reportHandlers, ...financeHandlers);
+export const server = setupServer(...signInAs(ownerMe), demoOff, ...stockHandlers, ...deliveryHandlers, ...reportHandlers, ...financeHandlers, ...adminHandlers);
