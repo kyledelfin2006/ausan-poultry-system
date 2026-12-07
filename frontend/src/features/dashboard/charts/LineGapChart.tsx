@@ -1,10 +1,10 @@
 /**
- * Sales and collections per day as two lines, with the stretch where sales are above collections shaded. The browser
- * only scales server values to pixels; every amount printed in the readout is formatted, never computed.
+ * Two money measures per day or month as lines, used by the dashboard and reports. The second line is dashed so the
+ * first still shows when the two are equal. The browser only scales server values to pixels; every amount printed in
+ * the readout is formatted, never computed.
  */
 import { useEffect, useId, useRef, useState, type KeyboardEvent, type PointerEvent } from 'react';
-import type { SeriesPoint } from '@/api/types';
-import { formatDay } from '@/lib/dates';
+import { formatDay, formatMonth } from '@/lib/dates';
 import { formatMoney } from '@/lib/money';
 
 /** Width used until the real width is measured (and where there is no ResizeObserver, such as tests). */
@@ -24,8 +24,29 @@ function niceMax(value: number): number {
   return (mantissa <= 1 ? 1 : mantissa <= 2 ? 2 : mantissa <= 5 ? 5 : 10) * power;
 }
 
-/** Two-line chart with an arrow-key and pointer readout; the daily table beneath it stays the exact source. */
-export function LineGapChart({ points, rangeLabel }: { points: SeriesPoint[]; rangeLabel: string }) {
+/** One plotted period: its first day, its last day and the two server amounts. */
+export interface ChartPoint {
+  from?: string;
+  to?: string;
+  first: number;
+  second: number;
+}
+
+export interface LineGapChartProps {
+  points: ChartPoint[];
+  rangeLabel: string;
+  /** What the two measures are together, for the chart's accessible name. */
+  title?: string;
+  firstLabel?: string;
+  secondLabel?: string;
+  /** Key text for the shaded stretch where the first measure is above the second; omit to leave it unshaded. */
+  gapLabel?: string;
+  unit?: 'day' | 'month';
+}
+
+/** Two-line chart with an arrow-key and pointer readout; the table beneath it stays the exact source. */
+export function LineGapChart({ points, rangeLabel, title = 'Sales and collections', firstLabel = 'Sales', secondLabel = 'Collected', gapLabel, unit = 'day' }: LineGapChartProps) {
+  const dateLabel = unit === 'month' ? formatMonth : formatDay;
   const [active, setActive] = useState<number | null>(null);
   // Draw at the real pixel width so axis text stays readable on a phone instead of shrinking with the picture.
   const [W, setW] = useState(DEFAULT_W);
@@ -39,18 +60,18 @@ export function LineGapChart({ points, rangeLabel }: { points: SeriesPoint[]; ra
   }, []);
   const readoutId = useId();
   const count = points.length;
-  // Net sales can dip below zero on a day cancellations outweigh sales, so the axis spans the real minimum and maximum.
-  const values = points.flatMap((p) => [p.netSales ?? 0, p.netCollected ?? 0]);
+  // Net amounts can dip below zero when cancellations outweigh sales, so the axis spans the real minimum and maximum.
+  const values = points.flatMap((p) => [p.first, p.second]);
   const step = niceMax((Math.max(0, ...values) - Math.min(0, ...values)) / 4);
   const low = Math.floor(Math.min(0, ...values) / step) * step;
   const high = Math.max(low + step, Math.ceil(Math.max(0, ...values) / step) * step);
   // A single day has no line to draw, so it sits in the middle.
   const x = (i: number) => (count === 1 ? (LEFT + W - RIGHT) / 2 : LEFT + (i * (W - LEFT - RIGHT)) / (count - 1));
   const y = (value: number) => TOP + (1 - (value - low) / (high - low)) * (H - TOP - BOTTOM);
-  const sales = (p: SeriesPoint) => p.netSales ?? 0;
-  const got = (p: SeriesPoint) => p.netCollected ?? 0;
-  const line = (read: (p: SeriesPoint) => number) => points.map((p, i) => `${i ? 'L' : 'M'}${x(i).toFixed(1)} ${y(read(p)).toFixed(1)}`).join(' ');
-  // The shaded gap is bounded above by sales and below by collections, never above sales.
+  const sales = (p: ChartPoint) => p.first;
+  const got = (p: ChartPoint) => p.second;
+  const line = (read: (p: ChartPoint) => number) => points.map((p, i) => `${i ? 'L' : 'M'}${x(i).toFixed(1)} ${y(read(p)).toFixed(1)}`).join(' ');
+  // The shaded gap is bounded above by the first measure and below by the second, never above the first.
   const gap =
     line(sales) +
     ' ' +
@@ -60,9 +81,10 @@ export function LineGapChart({ points, rangeLabel }: { points: SeriesPoint[]; ra
   const first = points[0]?.from;
   const last = points.at(-1)?.to;
   const label =
-    'Sales and collections per day' +
+    `${title} per ${unit}` +
     (first && last ? ' from ' + formatDay(first) + ' to ' + formatDay(last) : '') +
-    '. The shaded area is sales not yet collected. Use the left and right arrow keys to read each day; exact values are in the daily figures table.';
+    (gapLabel ? `. The shaded area is ${gapLabel.toLowerCase()}` : '') +
+    `. Use the left and right arrow keys to read each ${unit}; exact values are in the figures table.`;
 
   const move = (event: PointerEvent<HTMLDivElement>) => {
     const box = event.currentTarget.getBoundingClientRect();
@@ -81,9 +103,9 @@ export function LineGapChart({ points, rangeLabel }: { points: SeriesPoint[]; ra
   return (
     <div className="flex flex-col gap-2">
       <ul className="flex flex-wrap gap-x-5 gap-y-1 text-sm" aria-label="Chart key">
-        <li className="inline-flex items-center gap-2"><span aria-hidden className="h-1 w-4 rounded bg-brand" />Sales</li>
-        <li className="inline-flex items-center gap-2"><span aria-hidden className="h-1 w-4 rounded bg-[var(--color-chart-collections)]" />Collected</li>
-        <li className="inline-flex items-center gap-2"><span aria-hidden className="size-3 rounded-sm bg-accent/40" />Sold, not yet collected</li>
+        <li className="inline-flex items-center gap-2"><span aria-hidden className="h-1 w-4 rounded bg-brand" />{firstLabel}</li>
+        <li className="inline-flex items-center gap-2"><span aria-hidden className="h-1 w-5 bg-[linear-gradient(90deg,var(--color-chart-collections)_40%,transparent_40%_60%,var(--color-chart-collections)_60%)]" />{secondLabel}</li>
+        {gapLabel ? <li className="inline-flex items-center gap-2"><span aria-hidden className="size-3 rounded-sm bg-accent/40" />{gapLabel}</li> : null}
       </ul>
       {/* The chart is read with the arrow keys and pointer, so this group must take focus and handle events. */}
       {/* eslint-disable jsx-a11y/no-noninteractive-element-interactions, jsx-a11y/no-noninteractive-tabindex */}
@@ -110,13 +132,13 @@ export function LineGapChart({ points, rangeLabel }: { points: SeriesPoint[]; ra
               </text>
             </g>
           ))}
-          {first ? <text x={LEFT} y={H - 6} className="fill-muted text-xs">{formatDay(first)}</text> : null}
-          {last && count > 1 ? <text x={W - RIGHT} y={H - 6} textAnchor="end" className="fill-muted text-xs">{formatDay(last)}</text> : null}
+          {first ? <text x={LEFT} y={H - 6} className="fill-muted text-xs">{dateLabel(first)}</text> : null}
+          {last && count > 1 ? <text x={W - RIGHT} y={H - 6} textAnchor="end" className="fill-muted text-xs">{dateLabel(last)}</text> : null}
           {count > 1 ? (
             <>
-              <path d={gap} fill="var(--color-accent)" fillOpacity="0.4" />
-              <path d={line(sales)} pathLength={1} className="chart-draw" fill="none" stroke="var(--color-brand)" strokeWidth="2.5" strokeLinejoin="round" strokeLinecap="round" />
-              <path d={line(got)} pathLength={1} className="chart-draw" fill="none" stroke="var(--color-chart-collections)" strokeWidth="2.5" strokeLinejoin="round" strokeLinecap="round" />
+              {gapLabel ? <path d={gap} fill="var(--color-accent)" fillOpacity="0.4" /> : null}
+              <path d={line(sales)} pathLength={1} className="chart-draw" fill="none" stroke="var(--color-brand)" strokeWidth="5" strokeLinejoin="round" strokeLinecap="round" />
+              <path d={line(got)} strokeDasharray="8 8" fill="none" stroke="var(--color-chart-collections)" strokeWidth="2.5" strokeLinejoin="round" strokeLinecap="butt" />
             </>
           ) : null}
           {points.map((p, i) => (i === count - 1 || count === 1 ? (
@@ -128,18 +150,18 @@ export function LineGapChart({ points, rangeLabel }: { points: SeriesPoint[]; ra
           {active !== null && shown ? <line x1={x(active)} x2={x(active)} y1={TOP} y2={H - BOTTOM} stroke="var(--color-text)" strokeDasharray="3 3" /> : null}
         </svg>
         <div id={readoutId} role="status" className="sr-only">
-          {shown ? `${shown.from ? formatDay(shown.from) : 'Day'}: sales ${formatMoney(sales(shown))}, collected ${formatMoney(got(shown))}.` : rangeLabel}
+          {shown ? `${shown.from ? dateLabel(shown.from) : unit}: ${firstLabel.toLowerCase()} ${formatMoney(sales(shown))}, ${secondLabel.toLowerCase()} ${formatMoney(got(shown))}.` : rangeLabel}
         </div>
         {shown && active !== null ? (
           <div
             aria-hidden
-            className="pointer-events-none absolute z-10 -translate-x-1/2 -translate-y-full rounded-lg bg-text px-3 py-2 text-sm whitespace-nowrap text-white"
-            style={{ left: `${(x(active) / W) * 100}%`, top: `${(y(Math.max(sales(shown), got(shown))) / H) * 100}%`, marginTop: '-8px' }}
+            className="pointer-events-none absolute z-10 rounded-lg bg-text px-3 py-2 text-sm whitespace-nowrap text-white"
+            style={{ left: `${(x(active) / W) * 100}%`, top: `${(y(Math.max(sales(shown), got(shown))) / H) * 100}%`, marginTop: '-8px', translate: `-${(x(active) / W) * 100}% -100%` }}
           >
-            <b className="block font-semibold">{shown.from ? formatDay(shown.from) : ''}</b>
-            <span className="tabular">Sales {formatMoney(sales(shown))}</span>
+            <b className="block font-semibold">{shown.from ? dateLabel(shown.from) : ''}</b>
+            <span className="tabular">{firstLabel} {formatMoney(sales(shown))}</span>
             <br />
-            <span className="tabular">Collected {formatMoney(got(shown))}</span>
+            <span className="tabular">{secondLabel} {formatMoney(got(shown))}</span>
           </div>
         ) : null}
       </div>

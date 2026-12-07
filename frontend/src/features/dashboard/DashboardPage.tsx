@@ -107,7 +107,11 @@ function SalesCard({ dashboard }: { dashboard: ReturnType<typeof useDashboard> }
         <ErrorState error={series.error} onRetry={() => void series.refetch()} />
       ) : points.length ? (
         <>
-          <LineGapChart points={points} rangeLabel={`Sales and collections for the last ${days} days`} />
+          <LineGapChart
+            points={points.map((p) => ({ from: p.from, to: p.to, first: p.netSales ?? 0, second: p.netCollected ?? 0 }))}
+            gapLabel="Sold, not yet collected"
+            rangeLabel={`Sales and collections for the last ${days} days`}
+          />
           <details>
             <summary className="flex min-h-11 cursor-pointer items-center font-semibold text-brand underline underline-offset-4">View daily figures</summary>
             <DataTable
