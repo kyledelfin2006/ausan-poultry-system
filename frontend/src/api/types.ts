@@ -39,6 +39,20 @@ export type Dashboard = Schemas['Dashboard'];
 export type Figures = Schemas['Figures'];
 export type Series = Schemas['Series'];
 export type SeriesPoint = Schemas['SeriesPoint'];
+/** The period summary returned by `/api/reports/summary`. */
+export type ReportSummary = Schemas['Summary'];
+/** The owner-only profit summary returned by `/api/reports/profit`. */
+export type ProfitReport = Schemas['Profit'];
+/** The owner-only profit trend returned by `/api/reports/profit-series`. */
+export type ProfitSeries = Schemas['ProfitSeries'];
+/** A per-period profit series point. */
+export type ProfitPoint = Schemas['ProfitPoint'];
+/** Current weighted-average inventory value, grouped by branch. */
+export type InventoryValue = Schemas['InventoryValue'];
+/** One product's current quantity, average cost and value at a branch. */
+export type InventoryLine = Schemas['InventoryLine'];
+/** A report trend can be grouped by Manila business day or calendar month. */
+export type ReportGranularity = 'DAY' | 'MONTH';
 export type FinanceEntry = Schemas['EntryView'];
 export type FinanceEntryType = NonNullable<FinanceEntry['type']>;
 export type FinancePage = Schemas['PagedModelEntryView'];

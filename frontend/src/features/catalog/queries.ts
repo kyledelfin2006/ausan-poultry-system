@@ -19,9 +19,9 @@ export function useProducts() {
   return useQuery({ queryKey: catalogKeys.products, queryFn: () => call<Product[]>(api.GET('/api/products')), staleTime: FIVE_MINUTES });
 }
 
-/** Every branch, active or not. */
-export function useBranches() {
-  return useQuery({ queryKey: catalogKeys.branches, queryFn: () => call<Branch[]>(api.GET('/api/branches')), staleTime: FIVE_MINUTES });
+/** Every branch, active or not; views that do not need branch names can skip the request. */
+export function useBranches(enabled = true) {
+  return useQuery({ queryKey: catalogKeys.branches, queryFn: () => call<Branch[]>(api.GET('/api/branches')), staleTime: FIVE_MINUTES, enabled });
 }
 
 /** Every sales package with its fixed contents. */
