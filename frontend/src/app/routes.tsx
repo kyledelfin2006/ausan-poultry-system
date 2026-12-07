@@ -17,6 +17,7 @@ import { StockHistoryPage } from '@/features/stock/StockHistoryPage';
 import { StockOverviewPage } from '@/features/stock/StockOverviewPage';
 import { FinancePage } from '@/features/finance/FinancePage';
 import { RecordExpensePage } from '@/features/finance/RecordExpensePage';
+import { ReportsPage } from '@/features/reports/ReportsPage';
 import { RouteError } from './RouteError';
 
 export const routes: RouteObject[] = [
@@ -40,7 +41,7 @@ export const routes: RouteObject[] = [
           { path: 'stock/history', element: <StockHistoryPage /> },
           { path: 'finance', element: <FinancePage /> },
           { path: 'finance/expense', element: <RecordExpensePage /> },
-          { path: 'reports', element: <PlannedPage title="Reports" phase={5} summary="Sales, collections and profit for a period, with CSV downloads." /> },
+          { path: 'reports', element: <ReportsPage /> },
           { path: 'catalog', element: <CatalogPage /> },
           {
             path: 'users',

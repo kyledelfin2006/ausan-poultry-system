@@ -1,13 +1,15 @@
 /** Status badge: icon + word + colour pair (ui-design.md §4); colour is never the only signal. */
-import { Check, CircleExclamationPoint, TriangleExclamationPoint, Truck, Undo2, X, type LucideIcon } from 'lucide-react';
+import type { ComponentType } from 'react';
+import { Check, CircleExclamationPoint, Undo2, X } from 'lucide-react';
+import { AlertSprite, DeliverySprite } from '@/components/brand/Sprites';
 import { cn } from '@/lib/cn';
 
 export type StatusTone = 'active' | 'done' | 'low' | 'cancelled' | 'returned' | 'error';
 
-const styles: Record<StatusTone, { className: string; icon: LucideIcon }> = {
-  active: { className: 'bg-active-bg text-active-fg', icon: Truck },
+const styles: Record<StatusTone, { className: string; icon: ComponentType<{ className?: string; 'aria-hidden'?: boolean }> }> = {
+  active: { className: 'bg-active-bg text-active-fg', icon: DeliverySprite },
   done: { className: 'bg-done-bg text-done-fg', icon: Check },
-  low: { className: 'bg-low-bg text-low-fg', icon: TriangleExclamationPoint },
+  low: { className: 'bg-low-bg text-low-fg', icon: AlertSprite },
   cancelled: { className: 'bg-cancelled-bg text-cancelled-fg', icon: X },
   returned: { className: 'bg-returned-bg text-returned-fg', icon: Undo2 },
   error: { className: 'bg-error-bg text-error-fg', icon: CircleExclamationPoint },

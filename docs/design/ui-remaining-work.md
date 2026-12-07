@@ -19,7 +19,7 @@ and [ui-components.md](ui-components.md). If this page and the code disagree, th
 | 2 | Read-only catalog, stock overview, record movement, movement history | Done and merged (PR #29); review fixes pushed to `main` in `19cb3a19` |
 | 3 | Deliveries: quote endpoint, create, list, detail actions, customer slip | Built on branch `feat/ui-deliveries`, **PR #30 open** (check whether it has merged). Also on that branch: branches named Aklan Branch and Antique Branch (migration V7), *Clear all data* in demo mode, the ledger-tab navigation state, the redesigned demo panels, the pressed-state rule |
 | 4 | Dashboard and finance | **Implemented on `feat/ui-phase4-dashboard-finance`; frontend checks pass; real-backend verification is pending because Docker is unavailable** (section 3) |
-| 5 | Reports and CSV downloads | **To do** (section 4) |
+| 5 | Reports and CSV downloads | **Implemented** on `codex/ui-phase5-reports`: period presets and dates, headline amounts, and Sales and cash, Profit and Stock value views with five authenticated CSV exports. Periods over 62 days group by month. Frontend tests, typecheck, lint and build pass; checked against the demo backend on desktop and phone widths |
 | 6 | Administration: catalog editing, reorder levels, users, audit trail | **To do** (section 5) |
 | 7 | Release: accessibility pass, real phones, docs | **To do** (section 6) |
 
@@ -136,19 +136,21 @@ API: `POST /api/finance/expenses` with `amount` (2 decimals, `toMoneyInput`), `m
 
 **Done when:** every export downloads with the server's file name, and every figure matches the API.
 
+**Current progress (2026-12-07):** period presets and dates, headline amounts, and Sales and cash, Profit and Stock value views with five authenticated CSV exports. Periods over 62 days group by month. Frontend tests, typecheck, lint and build pass; checked against the demo backend on desktop and phone widths. The download buttons were checked by tests, and the five endpoints against the demo backend.
+
 API (periods are inclusive Manila dates, `from <= to`, at most 366 days, else `422`):
 `GET /api/reports/summary` (sales gross, cancelled, net; collections received, refunds, net collected, retained;
 cash movement total and by method; stock purchases; other expenses), `GET /api/reports/series?granularity=DAY|MONTH`,
 owner-only `GET /api/reports/profit`, `GET /api/reports/profit-series`, `GET /api/reports/inventory-value`
 (per branch, per product: quantity, average cost, value; grand total). Each has a `.csv` twin.
 
-- [ ] Period picker: presets (this month, last month, this year) plus custom dates, guarded at 366 days with a clear
+- [x] Period picker: presets (this month, last month, this year) plus custom dates, guarded at 366 days with a clear
       message before calling the server.
-- [ ] Summary figures kept separate, each explained in one line (ui-design.md §7.6): sales, collected, cash movement,
+- [x] Summary figures kept separate, each explained in one line (ui-design.md §7.6): sales, collected, cash movement,
       profit. Assistants see sales and collections only.
-- [ ] Series chart (day or month) with a table alternative; owner profit series.
-- [ ] Owner inventory value by branch (Aklan Branch, Antique Branch) with the grand total.
-- [ ] CSV downloads for every report (4.3).
+- [x] Series chart (day or month) with a table alternative; owner profit series.
+- [x] Owner inventory value by branch (Aklan Branch, Antique Branch) with the grand total.
+- [x] CSV downloads for every report (4.3).
 
 ### 4.3 CSV downloads (shared)
 

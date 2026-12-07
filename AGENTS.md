@@ -97,9 +97,13 @@ audit passwords or tokens. Authorization is tested by a security matrix. See [do
 ## Database and migrations
 
 Flyway migrations in `src/main/resources/db/migration` are the only way the schema changes; Hibernate only validates.
-The baseline is V1-V6 (one per module), squashed before the first deployment; V7 names the two branches.
+The baseline is V1-V6, one per module. Where a change goes depends on its size and on whether any database holds data to keep:
 
-- Never edit an applied migration: add a new one **above the highest number** (`outOfOrder` is off).
+- **Small change while in development or demo** (a seed value, a column, a constraint or index): edit the module's existing
+  migration. Databases built before the edit must be recreated; say so in the PR.
+- **Big change** (a new table or module, moving or transforming data, restructuring): add a new migration.
+- **Once in production** (a deployed database holds real data): never edit an applied migration; always add a new one.
+- A new migration goes **above the highest number** (`outOfOrder` is off).
 - A new `not null` column on a table with data needs a default or a backfill in the same migration.
 - Keep every constraint and index in [data-model.md](docs/architecture/data-model.md); dropping one needs a decision entry.
 - Entity changes and migrations land in the same PR, or the migration test fails.

@@ -14,8 +14,8 @@ create table product (
   active        boolean not null default true
 );
 
--- Placeholder branch names: the owner renames them via PATCH /api/branches/{id}.
-insert into branch (name) values ('Branch 1'), ('Branch 2');
+-- The two branches; the owner can rename them via PATCH /api/branches/{id}.
+insert into branch (name) values ('Aklan Branch'), ('Antique Branch');
 
 -- Feed is counted in bags.
 insert into product (name, unit) values

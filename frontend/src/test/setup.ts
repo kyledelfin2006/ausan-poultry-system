@@ -6,6 +6,7 @@ import { server } from './server';
 import { resetStockStore } from './stockFixtures';
 import { resetDeliveryStore } from './deliveryFixtures';
 import { resetFinanceStore } from './financeFixtures';
+import { resetReportStore } from './reportFixtures';
 
 beforeAll(() => server.listen({ onUnhandledFrame: 'error' }));
 afterEach(() => {
@@ -15,6 +16,7 @@ afterEach(() => {
   resetStockStore();
   resetDeliveryStore();
   resetFinanceStore();
+  resetReportStore();
 });
 afterAll(() => server.close());
 

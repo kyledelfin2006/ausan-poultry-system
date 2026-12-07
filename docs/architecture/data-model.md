@@ -129,10 +129,10 @@ Proven against a real database by `StockLedgerTests.movementSignRulesAreEnforced
 
 ## 4. Migration rules
 
-The baseline is six migrations, one per module: `V1__identity`, `V2__catalog`, `V3__stock`, `V4__finance`, `V5__packages_and_delivery`, `V6__audit`. They were squashed before the first deployment, so each holds the final table shapes. A database created from the earlier V1-V23 history must be recreated. `V5` seeds the three package list prices (Small 55,000, Medium 120,000, Commercial 480,000 PHP). They were changed in place rather than in a new migration because nothing is deployed yet; a database created from the earlier V5 fails Flyway's checksum and must be recreated (the demo does this on reset). After the first deployment never edit V5: change prices through the catalog API. Later migrations: `V7__name_branches` renames the V2 placeholder branches to Aklan Branch and Antique Branch (only rows that still carry a placeholder name).
+The baseline is six migrations, one per module: `V1__identity`, `V2__catalog`, `V3__stock`, `V4__finance`, `V5__packages_and_delivery`, `V6__audit`. Each holds the final table shapes and starting data (`V2`: products and the Aklan and Antique branches; `V5`: package list prices Small 55,000, Medium 120,000, Commercial 410,000 PHP). Nothing is in production yet, so a database built from an earlier version of these files fails Flyway's checksum and must be recreated (the demo does this on every run).
 
-1. **Never edit a migration that has been applied anywhere.** Flyway stores a checksum; change the schema with a new migration.
-2. Version numbers may have gaps, but always add one above the highest existing number (`outOfOrder` is off).
+1. **In development or demo, a small change goes into the existing migration** of its module (a seed value, a column, a constraint or index). A **big change** (a new table or module, moving or transforming data, restructuring) gets a new migration. See [decision 11](decisions.md).
+2. **Once in production** (a deployed database holds real data), never edit an applied migration: Flyway stores a checksum, so every change is a new migration. A new one goes above the highest number (`outOfOrder` is off).
 3. A migration that adds a `not null` column to a table with data supplies a default or backfills in the same migration.
 4. Every constraint above is part of the design; dropping one needs a decision entry.
 5. A table that must never be rewritten gets a trigger, not just a convention (`audit_log`).

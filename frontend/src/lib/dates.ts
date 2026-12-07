@@ -36,6 +36,13 @@ export function formatDay(isoDay: string): string {
   return dayLabel.format(Date.parse(`${isoDay}T00:00:00Z`));
 }
 
+const monthLabel = new Intl.DateTimeFormat('en-PH', { timeZone: 'UTC', month: 'short', year: 'numeric' });
+
+/** A calendar month such as "Dec 2026" from any `yyyy-MM-dd` day in it. */
+export function formatMonth(isoDay: string): string {
+  return monthLabel.format(Date.parse(`${isoDay}T00:00:00Z`));
+}
+
 const localParts = new Intl.DateTimeFormat('en-CA', {
   timeZone: TIME_ZONE,
   year: 'numeric',

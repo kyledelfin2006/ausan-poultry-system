@@ -1,7 +1,7 @@
 /** What needs a person today: deliveries on the road, products low on stock, and money held from cancelled deliveries. */
 import type { ReactNode } from 'react';
 import { Link } from 'react-router';
-import { Banknote, TriangleAlert, Truck } from 'lucide-react';
+import { AlertSprite, CashSprite, DeliverySprite } from '@/components/brand/Sprites';
 import type { Dashboard } from '@/api/types';
 import { ChartCard } from './charts/ChartCard';
 import { Money } from '@/components/ui/Money';
@@ -12,7 +12,6 @@ import { cn } from '@/lib/cn';
 interface Row {
   key: string;
   icon: ReactNode;
-  tone: string;
   title: string;
   why: string;
   to: string;
@@ -25,7 +24,8 @@ function RowLink({ row }: { row: Row }) {
   return (
     <li className="border-t border-border first:border-t-0">
       <Link to={row.to} className="group grid min-h-16 grid-cols-[2.5rem_1fr_auto] items-center gap-3 py-3.5">
-        <span aria-hidden className={cn('grid size-10 place-items-center rounded-[10px]', row.open ? row.tone : 'bg-border text-muted')}>
+        {/* A quiet row's tile loses its colour, so only what needs action stands out. */}
+        <span aria-hidden className={cn(!row.open && 'opacity-50 grayscale')}>
           {row.icon}
         </span>
         <span>
@@ -59,10 +59,10 @@ export function AttentionList({ dashboard }: { dashboard: { data?: Dashboard; is
   const low = dashboard.data.lowStockProducts ?? 0;
   const held = dashboard.data.retainedOnCancelledDeliveries;
   const rows: Row[] = [
-    { key: 'road', icon: <Truck className="size-5" />, tone: 'bg-active-bg text-active-fg', title: 'Deliveries on the road', why: 'Open one to complete or cancel it', to: '/deliveries?status=ACTIVE', value: active, open: active > 0 },
-    { key: 'low', icon: <TriangleAlert className="size-5" />, tone: 'bg-low-bg text-low-fg', title: 'Products low on stock', why: 'At or below their reorder level', to: '/stock?low=1', value: low, open: low > 0 },
+    { key: 'road', icon: <DeliverySprite className="size-10" />, title: 'Deliveries on the road', why: 'Open one to complete or cancel it', to: '/deliveries?status=ACTIVE', value: active, open: active > 0 },
+    { key: 'low', icon: <AlertSprite className="size-10" />, title: 'Products low on stock', why: 'At or below their reorder level', to: '/stock?low=1', value: low, open: low > 0 },
     ...(held !== undefined
-      ? [{ key: 'held', icon: <Banknote className="size-5" />, tone: 'bg-error-bg text-error-fg', title: 'Money still held', why: 'From cancelled and returned deliveries', to: '/deliveries?status=CANCELLED', value: <Money amount={held} className="text-xl" />, open: Number(held) > 0 }]
+      ? [{ key: 'held', icon: <CashSprite className="size-10" />, title: 'Money still held', why: 'From cancelled and returned deliveries', to: '/deliveries?status=CANCELLED', value: <Money amount={held} className="text-xl" />, open: Number(held) > 0 }]
       : []),
   ];
   return (

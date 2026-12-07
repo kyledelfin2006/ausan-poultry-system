@@ -30,7 +30,7 @@ export function Tabs({ label, items, selected, onSelect }: { label: string; item
   const current = items[index];
   return (
     <div>
-      <div role="tablist" aria-label={label} className="flex gap-1 overflow-x-auto border-b border-border">
+      <div role="tablist" aria-label={label} className="flex gap-1 overflow-x-auto overflow-y-hidden border-b border-border">
         {items.map((t) => {
           const isSelected = t.id === current?.id;
           return (
@@ -48,7 +48,7 @@ export function Tabs({ label, items, selected, onSelect }: { label: string; item
               onClick={() => onSelect(t.id)}
               onKeyDown={move}
               className={cn(
-                '-mb-px min-h-11 border-b-4 px-4 font-semibold whitespace-nowrap',
+                '-mb-px min-h-11 border-b-4 px-3 tablet:px-4 font-semibold whitespace-nowrap',
                 isSelected ? 'border-brand text-brand' : 'border-transparent text-muted hover:text-text',
               )}
             >

@@ -3,12 +3,13 @@
  * role="status" so screen readers are not interrupted.
  */
 import type { ReactNode } from 'react';
-import { CircleExclamationPoint, Info, TriangleExclamationPoint } from 'lucide-react';
+import { CircleExclamationPoint, Info } from 'lucide-react';
+import { AlertSprite } from '@/components/brand/Sprites';
 import { cn } from '@/lib/cn';
 
 const tones = {
   info: { box: 'bg-active-bg text-active-fg', icon: Info, role: 'status' },
-  warning: { box: 'bg-low-bg text-low-fg', icon: TriangleExclamationPoint, role: 'status' },
+  warning: { box: 'bg-low-bg text-low-fg', icon: AlertSprite, role: 'status' },
   error: { box: 'bg-error-bg text-error-fg', icon: CircleExclamationPoint, role: 'alert' },
 } as const;
 
