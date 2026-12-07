@@ -141,6 +141,31 @@ class AuthSessionTests {
         assertThat((java.util.List<?>) com.jayway.jsonpath.JsonPath.read(assistant.body(), "$.capabilities")).isEmpty();
     }
 
+    /**
+     * The password the owner typed for a new account is temporary: until its holder replaces it, the account cannot
+     * read or change business data or administer users, even as an owner.
+     */
+    @Test
+    void aNewUserMustChangeThePasswordBeforeNormalApiAccess() throws Exception {
+        var api = api();
+        String owner = api.ownerToken();
+        String username = "new-" + java.util.UUID.randomUUID().toString().substring(0, 8);
+        var created = api.call("POST", "/api/users", owner,
+                "{\"username\":\"%s\",\"password\":\"chosen-by-the-owner\",\"displayName\":\"New\",\"role\":\"OWNER\"}"
+                        .formatted(username));
+        assertThat(created.statusCode()).as(created.body()).isEqualTo(201);
+        assertThat(field(created.body(), "mustChangePassword")).isEqualTo("true");
+
+        String first = api.login(username, "chosen-by-the-owner");
+        String product = "{\"name\":\"" + username + "\",\"unit\":\"pc\"}";
+        assertThat(api.call("GET", "/api/users", first, null).statusCode()).isEqualTo(403);
+        assertThat(api.call("POST", "/api/products", first, product).statusCode()).isEqualTo(403);
+        assertThat(jdbc.queryForObject("select count(*) from product where name = ?", Integer.class, username)).isZero();
+
+        String settled = api.replaceTemporaryPassword(username, "chosen-by-the-owner", "chosen-by-the-user");
+        assertThat(api.call("POST", "/api/products", settled, product).statusCode()).isEqualTo(201);
+    }
+
     /** A reset password restricts the user to profile, logout and password change until they choose a new password. */
     @Test
     void aResetPasswordMustBeChangedBeforeNormalApiAccess() throws Exception {
@@ -235,7 +260,13 @@ class AuthSessionTests {
     void tokenVersionClaimIsOptionalForLegacyTokensButMustMatchWhenPresent() throws Exception {
         var api = api();
         String owner = api.ownerToken();
-        var user = api.createUserWithId(owner, "ASSISTANT");
+        // Created directly, not through createUserWithId: replacing the first password would move the account past
+        // version 0, which is what this test mints. The profile and /api/products checks below do not depend on it.
+        String username = "legacy-" + UUID.randomUUID().toString().substring(0, 8);
+        var created = api.call("POST", "/api/users", owner,
+                "{\"username\":\"%s\",\"password\":\"%s\",\"displayName\":\"Test\",\"role\":\"ASSISTANT\"}".formatted(username, PASSWORD));
+        assertThat(created.statusCode()).isEqualTo(201);
+        var user = new kyle.poultry.support.HttpApiClient.NewUser(Long.parseLong(field(created.body(), "id")), username);
 
         // A legacy token: signed correctly, no "ver" claim (what every token looked like before this change).
         assertThat(api.call("GET", "/api/auth/me", mint(user.id(), user.username(), null), null).statusCode()).isEqualTo(200);

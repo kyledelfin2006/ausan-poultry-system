@@ -3,13 +3,18 @@ import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { http, HttpResponse } from 'msw';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { clock } from '@/lib/clock';
 import { axeViolations } from '@/test/axe';
 import { reportCalls, reportSeriesHandler, reportViewerIsAssistant } from '@/test/reportFixtures';
 import { assistantMe, server, signInAs } from '@/test/server';
 import { renderApp } from '@/test/render';
 
 describe('reports', () => {
-  beforeEach(() => server.use(reportSeriesHandler));
+  beforeEach(() => {
+    server.use(reportSeriesHandler);
+    // The addresses below are fixed dates; "This month" and the default period must not drift with the real calendar.
+    vi.spyOn(clock, 'now').mockReturnValue(Date.parse('2026-12-07T04:00:00Z'));
+  });
 
   it('shows the server headline amounts and keeps the view and grouping in the address', async () => {
     const { container, router } = renderApp('/reports?from=2026-12-01&to=2026-12-07', { signedIn: true });

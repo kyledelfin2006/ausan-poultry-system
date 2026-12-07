@@ -79,8 +79,13 @@ public final class ApiTestClient {
      * @return the assistant's JWT
      */
     public String assistant() {
-        call("POST", "/api/users", owner(), "{\"username\":\"%s\",\"password\":\"%s\",\"displayName\":\"Assistant\",\"role\":\"ASSISTANT\"}"
-                .formatted(ASSISTANT_USERNAME, ASSISTANT_PASSWORD));
+        String temporary = ASSISTANT_PASSWORD + "-temporary";
+        var created = call("POST", "/api/users", owner(), "{\"username\":\"%s\",\"password\":\"%s\",\"displayName\":\"Assistant\",\"role\":\"ASSISTANT\"}"
+                .formatted(ASSISTANT_USERNAME, temporary));
+        // Only a newly created account still has the temporary password to replace.
+        if (created.statusCode() == 201)
+            call("POST", "/api/auth/password", login(ASSISTANT_USERNAME, temporary),
+                    "{\"currentPassword\":\"%s\",\"newPassword\":\"%s\"}".formatted(temporary, ASSISTANT_PASSWORD));
         return login(ASSISTANT_USERNAME, ASSISTANT_PASSWORD);
     }
 }

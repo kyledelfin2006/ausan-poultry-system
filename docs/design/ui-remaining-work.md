@@ -20,12 +20,11 @@ and [ui-components.md](ui-components.md). If this page and the code disagree, th
 | 3 | Deliveries: quote endpoint, create, list, detail actions, customer slip | Built on branch `feat/ui-deliveries`, **PR #30 open** (check whether it has merged). Also on that branch: branches named Aklan Branch and Antique Branch (migration V7), *Clear all data* in demo mode, the ledger-tab navigation state, the redesigned demo panels, the pressed-state rule |
 | 4 | Dashboard and finance | **Implemented on `feat/ui-phase4-dashboard-finance`; frontend checks pass; real-backend verification is pending because Docker is unavailable** (section 3) |
 | 5 | Reports and CSV downloads | **Implemented** on `codex/ui-phase5-reports`: period presets and dates, headline amounts, and Sales and cash, Profit and Stock value views with five authenticated CSV exports. Periods over 62 days group by month. Frontend tests, typecheck, lint and build pass; checked against the demo backend on desktop and phone widths |
-| 6 | Administration: catalog editing, reorder levels, users, audit trail | **To do** (section 5) |
+| 6 | Administration: catalog editing, reorder levels, users, audit trail | **Implemented** on `feat/ui-phase6-admin` (2026-12-08), with screens loaded on demand and server compression ([decision 12](../architecture/decisions.md)) |
 | 7 | Release: accessibility pass, real phones, docs | **To do** (section 6) |
 
-Routes that still show the "Not built yet" page (`frontend/src/features/placeholder/PlannedPage.tsx`, wired in
-`frontend/src/app/routes.tsx`): `/` (Dashboard), `/finance`, `/finance/expense`, `/reports`, `/users`, `/audit`.
-Replace each with its real page in the phase that owns it.
+Every route now has its screen. A password the owner types, for a new user or a reset, is temporary: the user must
+replace it at the next sign-in.
 
 ## 2. How to work in this repository
 
@@ -164,18 +163,18 @@ owner-only `GET /api/reports/profit`, `GET /api/reports/profit-series`, `GET /ap
 
 **Done when:** the owner needs no API tool for daily work.
 
-- [ ] **Catalog editing** (`/catalog`, owner with `MANAGE_CATALOG`): create and edit products (`POST`,
+- [x] **Catalog editing** (`/catalog`, owner with `MANAGE_CATALOG`): create and edit products (`POST`,
       `PATCH /api/products/{id}`: name, unit, default price, active), branches (`POST`, `PATCH /api/branches/{id}`:
       name, active) and packages (`POST /api/packages` with SKU, name, price and items; `PATCH` only name, price,
       active). **Package contents never change after creation:** show them read-only with that reason. Deactivate,
       never delete. A taken name or SKU is `409 DATA_CONFLICT`: say the name is probably taken.
-- [ ] **Reorder levels** (owner with `SET_REORDER_LEVELS`): `PUT /api/stock/reorder-levels/{productId}` with `level`,
+- [x] **Reorder levels** (owner with `SET_REORDER_LEVELS`): `PUT /api/stock/reorder-levels/{productId}` with `level`,
       `DELETE` to clear; edit from the stock overview's "Reorder at" column.
-- [ ] **Users** (`/users`, `MANAGE_USERS`): list (`GET /api/users`), create with a temporary password
+- [x] **Users** (`/users`, `MANAGE_USERS`): list (`GET /api/users`), create with a temporary password
       (`POST /api/users`), edit display name, role, active (`PATCH`), reset password (`POST /api/users/{id}/password`).
       The last active owner cannot be deactivated or demoted, and nobody can deactivate themselves (`422`: show
       `detail`). Deactivation signs that user out at once.
-- [ ] **Audit trail** (`/audit`, `VIEW_AUDIT_LOG`): `GET /api/audit?entityType&entityId&actorId&from&to&page&size`;
+- [x] **Audit trail** (`/audit`, `VIEW_AUDIT_LOG`): `GET /api/audit?entityType&entityId&actorId&from&to&page&size`;
       read-only, paged, filterable; each row shows who (`actorUsername`), what (`summary`), when, and the request id.
 
 ## 6. Phase 7: release
@@ -193,7 +192,7 @@ owner-only `GET /api/reports/profit`, `GET /api/reports/profit-series`, `GET /ap
 | Item | Notes |
 |---|---|
 | README GIF | Recaptured on 2026-12-06 from the Docker demo with a puppeteer-core script driving the installed Chrome (frames captured, captioned and assembled into `assets/readme/ausan-demo.gif` with Pillow). The scripts lived in a session scratchpad, not the repository: rebuild them if the screens change again |
-| Bundle size | The production bundle is over 500 kB (Vite warns). Split by route with `React.lazy` once more screens exist |
+| Bundle size | Done on 2026-12-08: screens are separate files and the libraries have their own (largest 350 kB, 109 kB gzipped); no Vite warning |
 | Who recorded something | `createdBy` is a user id and assistants cannot list users, so the UI shows no names (ui-design.md §9). Needs an API change if wanted |
 | Customer records | Deliveries use free-text customer names; no customer list exists |
 | Movement history filters | `GET /api/stock/movements` has no date or type filter |

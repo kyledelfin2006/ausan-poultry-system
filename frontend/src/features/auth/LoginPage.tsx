@@ -5,7 +5,7 @@
 import { useEffect, useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
-import { z } from 'zod';
+import * as z from 'zod';
 import { Navigate, useNavigate, useSearchParams } from 'react-router';
 import { ApiError, describeError } from '@/api/errors';
 import { safeNext } from '@/auth/guards';

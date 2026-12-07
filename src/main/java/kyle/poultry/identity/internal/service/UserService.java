@@ -45,28 +45,14 @@ public class UserService {
     /**
      * Creates an active user with a hashed password.
      *
-     * @param rawUsername login name; stored trimmed and in lower case, and unique ignoring case
-     * @param password    plain initial password (hashed here, never stored or logged)
-     * @param displayName name shown in the UI
-     * @param role        authorization level
+     * @param rawUsername        login name; stored trimmed and in lower case, and unique ignoring case
+     * @param password           plain initial password (hashed here, never stored or logged)
+     * @param displayName        name shown in the UI
+     * @param role               authorization level
+     * @param mustChangePassword whether this is a temporary password the user must replace before other access
      * @return the created user
      * @throws ConflictException when the username is already taken
      * @throws RuleViolation     when the password breaks the {@link PasswordPolicy}
-     */
-    @Transactional
-    public UserView create(String rawUsername, String password, String displayName, Role role) {
-        return create(rawUsername, password, displayName, role, false);
-    }
-
-    /**
-     * Creates a user and optionally requires a password change before other API access.
-     *
-     * @param rawUsername login name
-     * @param password    plain initial password
-     * @param displayName name shown in the UI
-     * @param role        authorization level
-     * @param mustChangePassword whether this is a temporary password
-     * @return the created user
      */
     @Transactional
     public UserView create(String rawUsername, String password, String displayName, Role role, boolean mustChangePassword) {

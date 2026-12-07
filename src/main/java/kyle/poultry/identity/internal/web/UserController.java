@@ -47,7 +47,7 @@ class UserController {
                              @NotNull Role role) {}
 
     /**
-     * Creates a user.
+     * Creates a user. The password the owner chose is temporary: the new user must replace it before any other access.
      *
      * @param r the new user's details
      * @return the created user (201)
@@ -56,7 +56,8 @@ class UserController {
     @PostMapping
     @ResponseStatus(HttpStatus.CREATED)
     UserView create(@Valid @RequestBody CreateUserRequest r) {
-        return users.create(r.username(), r.password(), r.displayName(), r.role());
+        // The owner knows this password, so it only serves to get the user to the password form.
+        return users.create(r.username(), r.password(), r.displayName(), r.role(), true);
     }
 
     /**

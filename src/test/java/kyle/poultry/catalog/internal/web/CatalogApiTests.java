@@ -47,7 +47,7 @@ class CatalogApiTests {
         var created = call("POST", "/api/users", owner,
                 "{\"username\":\"%s\",\"password\":\"assistant-password\",\"displayName\":\"A\",\"role\":\"ASSISTANT\"}".formatted(username));
         assertThat(created.statusCode()).isEqualTo(201);
-        assistant = login(username, "assistant-password");
+        assistant = new kyle.poultry.support.HttpApiClient(port).replaceTemporaryPassword(username, "assistant-password", "assistant-password-2");
     }
 
     /**

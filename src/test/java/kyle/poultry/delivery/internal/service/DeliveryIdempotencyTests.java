@@ -182,7 +182,7 @@ class DeliveryIdempotencyTests {
         assertThat(call("POST", "/api/users", owner,
                 "{\"username\":\"%s\",\"password\":\"assistant-password\",\"displayName\":\"A\",\"role\":\"ASSISTANT\"}".formatted(name), null)
                 .statusCode()).isEqualTo(201);
-        String assistant = login(name, "assistant-password");
+        String assistant = new kyle.poultry.support.HttpApiClient(port).replaceTemporaryPassword(name, "assistant-password", "assistant-password-2");
 
         String customer = "c-" + UUID.randomUUID();
         String key = "shared-" + UUID.randomUUID();

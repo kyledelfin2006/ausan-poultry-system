@@ -1,9 +1,11 @@
 /**
  * Stock overview (ui-design.md §7.5): every product with its quantity at each branch, the total, the reorder level and
- * a low flag. Owners also see the average cost per branch; assistants never see a cost column at all.
+ * a low flag. Owners also see the average cost per branch; assistants never see a cost column at all. Users who may
+ * set reorder levels edit them in the "Reorder at" column.
  */
+import { useState } from 'react';
 import { Link, useSearchParams } from 'react-router';
-import { History, Plus } from 'lucide-react';
+import { History, Pencil, Plus } from 'lucide-react';
 import type { ProductStock } from '@/api/types';
 import { useSession } from '@/auth/session';
 import { PageHeader } from '@/components/layout/PageHeader';
@@ -17,6 +19,7 @@ import { useBranches } from '@/features/catalog/queries';
 import { formatUnitCost } from '@/lib/money';
 import { formatQuantity } from '@/lib/numbers';
 import { useStockSummary } from './queries';
+import { ReorderLevelDialog } from './ReorderLevelDialog';
 
 export function StockOverviewPage() {
   const [params, setParams] = useSearchParams();
@@ -25,6 +28,8 @@ export function StockOverviewPage() {
   const showCost = can('VIEW_COST_AND_PROFIT');
   const summary = useStockSummary(lowOnly);
   const branches = useBranches();
+  const canSetLevels = can('SET_REORDER_LEVELS');
+  const [editing, setEditing] = useState<ProductStock | null>(null);
 
   const setLowOnly = (value: boolean) => setParams(value ? { low: '1' } : {}, { replace: true });
 
@@ -63,7 +68,27 @@ export function StockOverviewPage() {
     },
     ...branchColumns,
     { key: 'total', header: 'Total', align: 'right', cell: (p) => <span className="font-bold">{formatQuantity(p.totalQuantity ?? 0)}</span> },
-    { key: 'level', header: 'Reorder at', align: 'right', cell: (p) => (p.reorderLevel != null ? formatQuantity(p.reorderLevel) : <span className="text-muted">Not set</span>) },
+    {
+      key: 'level',
+      header: 'Reorder at',
+      align: 'right',
+      cell: (p) => {
+        const level = p.reorderLevel != null ? formatQuantity(p.reorderLevel) : <span className="text-muted">Not set</span>;
+        return canSetLevels ? (
+          <button
+            type="button"
+            onClick={() => setEditing(p)}
+            className="-my-2 inline-flex min-h-11 min-w-11 items-center justify-end gap-1.5 font-semibold underline decoration-dotted underline-offset-4"
+            aria-label={`Reorder level for ${p.productName}: ${p.reorderLevel ?? 'not set'}. Change`}
+          >
+            {level}
+            <Pencil aria-hidden className="size-4 text-muted" />
+          </button>
+        ) : (
+          level
+        );
+      },
+    },
     { key: 'status', header: 'Status', cell: (p) => (p.low ? <StatusBadge tone="low">Low</StatusBadge> : <StatusBadge tone="done">In stock</StatusBadge>) },
     {
       key: 'history',
@@ -172,6 +197,7 @@ export function StockOverviewPage() {
           />
         )}
       </section>
+      {editing ? <ReorderLevelDialog product={editing} onClose={() => setEditing(null)} /> : null}
     </div>
   );
 }

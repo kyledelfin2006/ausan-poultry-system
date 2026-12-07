@@ -17,7 +17,8 @@ Start here when continuing this work in a new chat. It says where things stand a
 | Phase 3 (deliveries) | Built on branch `feat/ui-deliveries` (2026-12-05): backend `POST /api/deliveries/quote` (priced lines, total and per-product shortfall, read-only, sharing create's pricing code); new delivery form (branch, packages with optional price change, trip, payment, server-priced review; one Idempotency-Key per submission, reused on retry; REQUEST_IN_PROGRESS retried with the same key); list with status tabs, counts and filters in the address; detail with timeline, mark done, owner cancel, return and partial refund, owner cost receipt; printable cost-free customer slip |
 | Phase 4 (dashboard and finance) | Implemented on branch `feat/ui-phase4-dashboard-finance` (2026-12-06): role-shaped dashboard figures, alerts and active deliveries, SVG sales/collections chart with a data table, filtered finance ledger with authenticated CSV download, and expense entry. Frontend tests, lint and build pass; real-backend verification remains pending because the Docker daemon is unavailable |
 | Phase 5 (reports) | Implemented on `codex/ui-phase5-reports` (2026-12-07): period presets and dates, headline amounts, and Sales and cash, Profit and Stock value views with five authenticated CSV exports. Periods over 62 days group by month. Frontend tests, typecheck, lint and build pass; checked against the demo backend on desktop and phone widths |
-| Not yet verified | A real phone |
+| Phase 6 (administration) | Implemented on `feat/ui-phase6-admin` (2026-12-08): catalog add and edit, reorder levels, users and password reset, audit trail; route splitting and server compression. Frontend checks and `./mvnw verify` pass; add user, add package, reorder level and the audit trail checked against the demo backend at desktop and 360 px |
+| Not yet verified | A real phone; a screen reader |
 | Git | `docs/design/` is committed on `docs/ui-design-draft`, branched from `origin/main`; not pushed, no PR. Branch from `main` for UI work, after this one is merged |
 
 Read before building: [AGENTS.md](../../AGENTS.md), [ui-design.md](ui-design.md), [integration guide](../api/integration-guide.md), [rules](../api/rules.md), [errors](../api/errors.md), `docs/api/openapi.json`.
@@ -104,6 +105,6 @@ Vitest and Testing Library for components and rules; MSW for errors and role dif
 
 ## 6. Next step
 
-Phases 0 to 5 are implemented. Phase 4 still needs its own real-backend check. Phase 6 administration and Phase 7 release
-remain to do; this handoff lists their API facts, rules and a starting message for a new chat or agent:
+Phases 0 to 6 are implemented. Phase 4 still needs its own real-backend check, and Phase 7 release remains; this handoff
+lists its steps:
 [ui-remaining-work.md](ui-remaining-work.md).

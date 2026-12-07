@@ -35,7 +35,7 @@ The owner is created only when the user table is empty, but do not leave the pas
 
 1. Delete `APP_BOOTSTRAP_OWNER_USERNAME` and `APP_BOOTSTRAP_OWNER_PASSWORD` from `.env`.
 2. Recreate the app: `docker compose -f compose.prod.yaml --env-file .env up -d app`.
-3. Log in as the owner and create the assistant's account (`POST /api/users`). The branches are already named; rename or add one with `PATCH` or `POST /api/branches` if that ever changes.
+3. Log in as the owner and create the assistant's account (Users screen, or `POST /api/users`); the assistant replaces that password at the first sign-in. The branches are already named; rename or add one with `PATCH` or `POST /api/branches` if that ever changes.
 
 ### Exposing it
 

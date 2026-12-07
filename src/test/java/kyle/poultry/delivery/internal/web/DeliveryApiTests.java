@@ -92,7 +92,7 @@ class DeliveryApiTests {
         String owner = login(TestcontainersConfiguration.OWNER_USERNAME, TestcontainersConfiguration.OWNER_PASSWORD);
         call("POST", "/api/users", owner,
                 "{\"username\":\"assistant-dlv\",\"password\":\"assistant-password\",\"displayName\":\"A\",\"role\":\"ASSISTANT\"}");
-        String assistant = login("assistant-dlv", "assistant-password");
+        String assistant = new kyle.poultry.support.HttpApiClient(port).replaceTemporaryPassword("assistant-dlv", "assistant-password", "assistant-password-2");
 
         long branch = jdbc.queryForObject("insert into branch (name) values (?) returning id", Long.class, "b-" + UUID.randomUUID());
         // Stock for one Package Small: 24 chickens, 2 cages, 8 nipples, 4 feeders, 6 bags of feed.

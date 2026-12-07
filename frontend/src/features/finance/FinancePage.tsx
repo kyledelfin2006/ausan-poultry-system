@@ -13,7 +13,7 @@ import { SelectField, TextField } from '@/components/ui/Field';
 import { Money } from '@/components/ui/Money';
 import { Pagination } from '@/components/ui/Pagination';
 import { EmptyState, ErrorState, Skeleton } from '@/components/ui/States';
-import { formatDay, manilaToday } from '@/lib/dates';
+import { formatDay, isCalendarDay, manilaToday } from '@/lib/dates';
 import { useCountdown } from '@/lib/useCountdown';
 import { paymentLabel } from '@/lib/paymentMethods';
 import { downloadFinanceCsv, useFinanceEntries, type FinanceFilters } from './queries';
@@ -40,13 +40,6 @@ const directions: Record<FinanceEntryType, 'in' | 'out' | 'none'> = {
   SALE_REVERSAL: 'none',
   COGS_REVERSAL: 'none',
 };
-
-function isCalendarDay(value: string | null): value is string {
-  if (!value || !/^\d{4}-\d{2}-\d{2}$/.test(value)) return false;
-  const [year, month, day] = value.split('-').map(Number) as [number, number, number];
-  const date = new Date(Date.UTC(year, month - 1, day));
-  return date.getUTCFullYear() === year && date.getUTCMonth() === month - 1 && date.getUTCDate() === day;
-}
 
 function daysInclusive(from: string, to: string) {
   const start = from.split('-').map(Number) as [number, number, number];

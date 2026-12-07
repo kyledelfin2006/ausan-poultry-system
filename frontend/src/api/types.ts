@@ -66,3 +66,7 @@ export type StatusCounts = Schemas['StatusCounts'];
 export type DeliveryReceipt = Schemas['DeliveryReceipt'];
 export type DeliveryQuote = Schemas['DeliveryQuote'];
 export type CreateDelivery = Schemas['CreateBody'];
+
+export type User = Schemas['UserView'];
+export type AuditEntry = Schemas['AuditView'];
+export type AuditPage = Schemas['PagedModelAuditView'];
