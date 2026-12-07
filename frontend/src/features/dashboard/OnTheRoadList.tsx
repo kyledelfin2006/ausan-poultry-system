@@ -1,6 +1,6 @@
 /** Deliveries that have left and not yet finished, longest out first, each with how long it has been out. */
 import { Link } from 'react-router';
-import { Truck } from 'lucide-react';
+import { DeliverySprite } from '@/components/brand/Sprites';
 import type { Delivery } from '@/api/types';
 import { ChartCard } from './charts/ChartCard';
 import { Money } from '@/components/ui/Money';
@@ -40,9 +40,7 @@ function Row({ delivery, place }: { delivery: Delivery; place: string }) {
         to={'/deliveries/' + delivery.id}
         className="group grid min-h-16 grid-cols-[2.5rem_1fr_auto] items-center gap-x-4 gap-y-2 py-3.5 tablet:grid-cols-[2.5rem_minmax(0,1.4fr)_minmax(7rem,1fr)_9.5rem]"
       >
-        <span aria-hidden className={cn('grid size-10 place-items-center rounded-[10px]', late ? 'bg-low-bg text-low-fg' : 'bg-active-bg text-active-fg')}>
-          <Truck className="size-5" />
-        </span>
+        <DeliverySprite className="size-10" />
         <span className="min-w-0">
           <span className="font-semibold text-brand group-hover:underline group-hover:underline-offset-4">{delivery.code ?? 'Delivery ' + delivery.id}</span>
           <span className="ml-2 rounded-full border border-border-strong px-2 text-xs font-semibold whitespace-nowrap text-muted">{place}</span>

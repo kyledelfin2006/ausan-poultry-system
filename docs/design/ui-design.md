@@ -35,6 +35,8 @@ Logo: [`assets/ausan-poultry-system-logo.png`](../../assets/ausan-poultry-system
 | Printed receipt, report header | Full badge, small |
 | Empty states, loading | Single-colour truck (deliveries), egg (stock), coop (general) |
 
+**Sprites.** Deliveries, alerts and cash use the owner's illustrated tiles (`assets/Delivery-Icon.png`, `Alarm-Icon.png`, `Cash-Icon.png`) wherever those icons appear: navigation, status badges, warnings, the dashboard and the delivery timeline. `npm run brand:icons` renders them at 128 px.
+
 **Assets.** Browsers never get the large originals. `npm run brand:icons` (in `frontend/`) renders from the small icon: the UI mark at 64 and 128 px (WebP), a one-colour mask for empty states (`mark-mono.png`, coloured by CSS), the favicon (32) and app icons (180 with a white background for iOS, 192, 512). The full badge is shipped as WebP at 256 and 512 px. Keep clear space around both; do not recolour, stretch or crop them.
 
 ## 4. Colour scheme

@@ -6,7 +6,8 @@
  */
 import { useState, type ReactNode } from 'react';
 import { Link, useLocation, useParams } from 'react-router';
-import { CircleCheck, Printer, Truck, Undo2, X } from 'lucide-react';
+import { CircleCheck, Printer, Undo2, X } from 'lucide-react';
+import { DeliverySprite } from '@/components/brand/Sprites';
 import { ApiError, describeError } from '@/api/errors';
 import type { Delivery, PaymentMethod } from '@/api/types';
 import { useSession } from '@/auth/session';
@@ -262,12 +263,12 @@ function Figure({ label, value }: { label: string; value: ReactNode }) {
 /** Started, then done, cancelled or returned, each with its time and reason; words and icons, not colour alone. */
 function Timeline({ delivery: d }: { delivery: Delivery }) {
   const steps: { icon: ReactNode; title: string; when?: string; note?: string }[] = [
-    { icon: <Truck className="size-4" />, title: 'Left the branch', when: d.startedAt },
+    { icon: <DeliverySprite className="size-5" />, title: 'Left the branch', when: d.startedAt },
   ];
   if (d.status === 'DONE' || d.status === 'RETURNED') steps.push({ icon: <CircleCheck className="size-4" />, title: 'Arrived (done)', when: d.completedAt });
   if (d.status === 'CANCELLED') steps.push({ icon: <X className="size-4" />, title: 'Cancelled', note: d.cancelReason });
   if (d.status === 'RETURNED') steps.push({ icon: <Undo2 className="size-4" />, title: 'Returned', note: d.returnReason });
-  if (d.status === 'ACTIVE') steps.push({ icon: <Truck className="size-4" />, title: 'On the road now' });
+  if (d.status === 'ACTIVE') steps.push({ icon: <DeliverySprite className="size-5" />, title: 'On the road now' });
   return (
     <ol className="mt-3 flex flex-col gap-4 border-l-2 border-border pl-4">
       {steps.map((s) => (

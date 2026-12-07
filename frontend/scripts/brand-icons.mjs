@@ -29,4 +29,15 @@ for (let i = 0; i < info.width * info.height; i++) {
 }
 await sharp(mask, { raw: { width: info.width, height: info.height, channels: 4 } }).png({ compressionLevel: 9 }).toFile(out('mark-mono.png'));
 
-console.log('Wrote mark-64/128.webp, mark-mono.png and icon-32/180/192/512.png from the small icon.');
+// The delivery, alert and cash tiles: the transparent margin is trimmed so each fills its box, and 128 px covers
+// their largest use (40 px) on 3x screens.
+for (const [name, file] of [['delivery', 'Delivery'], ['alert', 'Alarm'], ['cash', 'Cash']]) {
+  const original = new URL(`../../assets/${file}-Icon.png`, import.meta.url).pathname.replace(/^\/([A-Za-z]:)/, '$1');
+  const trimmed = await sharp(original).trim().toBuffer();
+  await sharp(trimmed)
+    .resize(128, 128, { fit: 'contain', background: { r: 0, g: 0, b: 0, alpha: 0 } })
+    .webp({ quality: 90, alphaQuality: 100 })
+    .toFile(out(`sprite-${name}.webp`));
+}
+
+console.log('Wrote the mark, app icons and sprite-delivery/alert/cash.webp.');
