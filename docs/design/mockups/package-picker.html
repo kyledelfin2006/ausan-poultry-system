@@ -1,0 +1,240 @@
+<!doctype html>
+<!--
+  Clickable preview of the proposed package picker for "Create delivery" (see ../package-picker-plan.md).
+  Sample data only. This file adds money up itself because it has no server; the app must not (the real totals come
+  from POST /api/deliveries/quote).
+-->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Package picker preview - Ausan</title>
+<style>
+  :root {
+    --brand: #9b010b; --brand-hover: #7a0008; --bg: #faf7f5; --surface: #fff; --text: #2b1b1b; --muted: #6b5757;
+    --border: #e8dedb; --strong: #8a7675; --low-fg: #7a4f00; --low-bg: #fff3d1; --error: #9b010b;
+    --body: 'Inter', Roboto, 'Open Sans', system-ui, sans-serif;
+    --head: 'IBM Plex Sans', 'Inter', Roboto, system-ui, sans-serif;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--text); font: 16px/1.45 var(--body); font-variant-numeric: tabular-nums; }
+  h1, h2, h3 { font-family: var(--head); line-height: 1.2; margin: 0; }
+  :focus-visible { outline: 2px solid var(--brand); outline-offset: 2px; }
+  .page { max-width: 1200px; margin: 0 auto; padding: 16px; display: grid; gap: 20px; }
+  @media (min-width: 1024px) { .page { grid-template-columns: 1fr 360px; align-items: start; padding: 24px; } .top { grid-column: 1 / -1; } }
+  .top h1 { font-size: 28px; }
+  .muted { color: var(--muted); }
+  .small { font-size: 14px; }
+  .panel { background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 16px; }
+  @media (min-width: 768px) { .panel { padding: 24px; } }
+  label.field { display: block; font-weight: 600; font-size: 14px; }
+  select, input { font: inherit; color: inherit; min-height: 44px; border: 1px solid var(--strong); border-radius: 8px; padding: 0 12px; background: var(--surface); }
+  select { width: 100%; max-width: 320px; margin-top: 4px; display: block; }
+  button { font: inherit; font-weight: 600; cursor: pointer; min-height: 44px; border-radius: 8px; border: 1px solid var(--strong); background: var(--surface); color: var(--text); padding: 0 16px; }
+  button:hover { background: var(--bg); }
+  button.primary { background: var(--brand); border-color: var(--brand); color: #fff; }
+  button.primary:hover { background: var(--brand-hover); }
+  button.link { border: 0; background: none; padding: 0; color: var(--brand); text-decoration: underline; text-underline-offset: 4px; }
+
+  /* One package. The list is separated by rules; only a chosen package gets a box, so the choice is what stands out. */
+  ul.packages { list-style: none; margin: 16px 0 0; padding: 0; }
+  .pkg { border: 2px solid transparent; border-top-color: var(--border); padding: 16px 10px; }
+  .pkg.chosen { border-color: var(--brand); border-radius: 12px; margin: 8px 0; }
+  .pkg.chosen + .pkg:not(.chosen) { border-top-color: transparent; }
+  .head { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; justify-content: space-between; }
+  .pkg h3 { font-size: 19px; }
+  .price { font-weight: 600; }
+  .price s { color: var(--muted); font-weight: 400; margin-right: 6px; }
+
+  /* The load list: what goes on the truck, in the same columns for every package so they can be compared. */
+  .load-title { margin: 12px 0 4px; font-size: 14px; color: var(--muted); }
+  dl.load { display: flex; flex-wrap: wrap; gap: 1px; margin: 0; background: var(--border); border: 1px solid var(--border); border-radius: 8px; overflow: hidden; }
+  dl.load div { flex: 1 1 72px; background: var(--surface); padding: 8px; display: flex; flex-direction: column-reverse; }
+  dl.load dt { font-size: 13px; color: var(--muted); }
+  dl.load dd { margin: 0; font-family: var(--head); font-weight: 700; font-size: 20px; }
+
+  .stepper { display: flex; align-items: stretch; }
+  .stepper button { border-radius: 8px 0 0 8px; min-width: 48px; padding: 0 12px; }
+  .stepper button:last-child { border-radius: 0 8px 8px 0; }
+  .stepper input { width: 64px; text-align: center; border-radius: 0; border-left: 0; border-right: 0; font-weight: 700; font-size: 18px; }
+  .foot { display: flex; flex-wrap: wrap; gap: 12px; justify-content: space-between; align-items: flex-end; margin-top: 12px; }
+  .priceedit { display: flex; flex-wrap: wrap; gap: 12px; align-items: flex-end; }
+  .priceedit label { font-size: 14px; font-weight: 600; display: block; }
+  .priceedit input { width: 160px; display: block; margin-top: 4px; }
+  .error { color: var(--error); font-weight: 600; font-size: 14px; margin: 4px 0 0; }
+  .linetotal { text-align: right; margin-left: auto; }
+  .linetotal b { display: block; font: 700 20px var(--head); }
+
+  /* Below desktop width the review is far down the page, so a running total stays in view while choosing. */
+  .bar { position: sticky; bottom: 0; margin: 12px -16px -16px; padding: 12px 16px; background: var(--surface); border-top: 2px solid var(--brand); border-radius: 0 0 12px 12px; display: flex; justify-content: space-between; align-items: center; gap: 12px; }
+  .bar b { font: 700 20px var(--head); display: block; }
+  @media (min-width: 768px) { .bar { margin: 16px -24px -24px; padding: 12px 24px; } }
+  @media (min-width: 1024px) { .bar { display: none; } }
+
+  table { width: 100%; border-collapse: collapse; font-size: 14px; }
+  td { padding: 6px 0; border-bottom: 1px solid var(--border); }
+  td:last-child { text-align: right; }
+  .total { display: flex; justify-content: space-between; align-items: baseline; margin-top: 12px; font-weight: 600; }
+  .total b { font: 700 24px var(--head); color: var(--brand); }
+  .warn { background: var(--low-bg); color: var(--low-fg); border-radius: 8px; padding: 12px; margin-top: 12px; font-size: 14px; }
+  .stack { display: grid; gap: 20px; min-width: 0; }
+  aside.panel { position: sticky; top: 16px; }
+  @media (max-width: 1023px) { aside.panel { position: static; } }
+  .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+</style>
+</head>
+<body>
+<div class="page">
+  <header class="top">
+    <h1>Create delivery</h1>
+    <p class="muted small">Preview with sample data. Nothing is saved.</p>
+  </header>
+
+  <div class="stack">
+    <section class="panel">
+      <h2>1. Branch</h2>
+      <label class="field">Goods leave from
+        <select id="branch">
+          <option value="">Choose a branch</option>
+          <option>Aklan Branch</option>
+          <option>Antique Branch</option>
+        </select>
+      </label>
+    </section>
+
+    <section class="panel" aria-labelledby="h-packages">
+      <h2 id="h-packages">2. Choose packages</h2>
+      <p class="muted small">Add one or more. What is inside a package cannot be changed.</p>
+      <ul class="packages" id="list"></ul>
+      <div class="bar" id="bar"></div>
+    </section>
+
+    <section class="panel muted" id="next"><h2>3. Customer and trip</h2><p>Unchanged.</p></section>
+  </div>
+
+  <aside class="panel" aria-labelledby="h-review">
+    <h2 id="h-review">Review</h2>
+    <div id="review" aria-live="polite"></div>
+  </aside>
+</div>
+<p class="sr" role="status" id="announce"></p>
+
+<script>
+  const products = ['Cage', 'Chicken', 'Nipple', 'Feeders', 'Feed'];
+  const packages = [
+    { id: 'S', name: 'Package Small', price: 55000, items: [2, 24, 8, 4, 6] },
+    { id: 'M', name: 'Package Medium', price: 120000, items: [4, 96, 24, 8, 16] },
+    { id: 'C', name: 'Package Commercial', price: 410000, items: [10, 480, 120, 40, 80] },
+  ];
+  // Made-up branch balances, low enough that a large order shows the warning.
+  const stock = { 'Aklan Branch': [36, 1152, 300, 90, 200], 'Antique Branch': [12, 600, 150, 40, 90] };
+  const chosen = {}; // id -> { qty: string, editing: bool, price: string }
+
+  const peso = (n) => '₱' + n.toLocaleString('en-PH', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  const count = (n) => n.toLocaleString('en-PH');
+  const qtyOf = (c) => (/^\d+$/.test(c.qty) ? Number(c.qty) : 0);
+  const priceOf = (p, c) => {
+    if (!c.editing) return p.price;
+    const n = Number(c.price.replace(/[,₱\s]/g, ''));
+    return n > 0 ? n : null;
+  };
+  const $ = (id) => document.getElementById(id);
+
+  function row(p) {
+    const c = chosen[p.id];
+    const q = c ? qtyOf(c) : 0;
+    const times = Math.max(1, q);
+    const unit = c ? priceOf(p, c) : p.price;
+    const changed = c && c.editing && unit !== null && unit !== p.price;
+    return `<li class="pkg ${c ? 'chosen' : ''}">
+      <div class="head">
+        <div>
+          <h3>${p.name}</h3>
+          <div class="price">${changed ? `<s>${peso(p.price)}</s>${peso(unit)}` : peso(p.price)} <span class="muted small">per package</span></div>
+        </div>
+        ${c ? `<div class="stepper" role="group" aria-label="Number of ${p.name}">
+            <button data-act="less" data-id="${p.id}" aria-label="${q > 1 ? 'One less ' : 'Remove '}${p.name}">${q > 1 ? '−' : 'Remove'}</button>
+            <input data-field="qty" data-id="${p.id}" id="qty-${p.id}" inputmode="numeric" aria-label="Number of ${p.name}" value="${c.qty}">
+            <button data-act="more" data-id="${p.id}" aria-label="One more ${p.name}">+</button>
+          </div>`
+        : `<button class="primary" data-act="add" data-id="${p.id}">Add<span class="sr"> ${p.name}</span></button>`}
+      </div>
+      ${c && q === 0 ? '<p class="error">Enter a whole number, 1 or more.</p>' : ''}
+      <p class="load-title">${q > 1 ? `In ${count(q)} packages` : 'In each package'}</p>
+      <dl class="load">${p.items.map((n, i) => `<div><dt>${products[i]}</dt><dd>${count(n * times)}</dd></div>`).join('')}</dl>
+      ${c ? `<div class="foot">
+          ${c.editing ? `<div class="priceedit">
+              <label>Price per package (₱)<input data-field="price" data-id="${p.id}" id="price-${p.id}" inputmode="decimal" value="${c.price}"></label>
+              <button class="link" data-act="list" data-id="${p.id}">Use ${peso(p.price)}</button>
+              ${unit === null ? '<p class="error">Enter a price above ₱0, such as 115000.</p>' : ''}
+            </div>`
+          : `<button class="link" data-act="edit" data-id="${p.id}">Change price<span class="sr"> of ${p.name}</span></button>`}
+          ${q && unit !== null ? `<div class="linetotal"><span class="muted small">${count(q)} × ${peso(unit)}</span><b>${peso(q * unit)}</b></div>` : ''}
+        </div>` : ''}
+    </li>`;
+  }
+
+  function summary() {
+    const lines = packages.filter((p) => chosen[p.id]).map((p) => ({ p, q: qtyOf(chosen[p.id]), unit: priceOf(p, chosen[p.id]) }))
+      .filter((l) => l.q > 0 && l.unit !== null);
+    const total = lines.reduce((s, l) => s + l.q * l.unit, 0);
+    const number = lines.reduce((s, l) => s + l.q, 0);
+    const branch = $('branch').value;
+    const short = !branch ? [] : products.map((name, i) => {
+      const need = lines.reduce((s, l) => s + l.q * l.p.items[i], 0);
+      return need > stock[branch][i] ? `${count(need - stock[branch][i])} ${name}` : null;
+    }).filter(Boolean);
+    const warning = short.length ? `<div class="warn"><b>${branch} does not have enough.</b> Still needed: ${short.join(', ')}.</div>` : '';
+    return { lines, total, number, branch, warning };
+  }
+
+  function render() {
+    const focus = document.activeElement;
+    const keep = focus && focus.id ? [focus.id, focus.selectionStart] : focus && focus.dataset.act ? [`[data-act="${focus.dataset.act}"][data-id="${focus.dataset.id}"]`] : null;
+    $('list').innerHTML = packages.map(row).join('');
+    const s = summary();
+    $('bar').innerHTML = s.number
+      ? `<div><span class="small muted">${count(s.number)} ${s.number === 1 ? 'package' : 'packages'}</span><b>${peso(s.total)}</b></div><button data-act="continue">Continue to trip</button>`
+      : '<span class="muted">No packages added yet.</span>';
+    $('review').innerHTML = !s.number
+      ? '<p class="muted">Add a package to see the total.</p>'
+      : `<table><tbody>${s.lines.map((l) => `<tr><td>${count(l.q)} × ${l.p.name}</td><td>${peso(l.q * l.unit)}</td></tr>`).join('')}</tbody></table>
+         <div class="total"><span>Total to collect</span><b>${peso(s.total)}</b></div>
+         ${s.branch ? s.warning : '<p class="muted small">Choose a branch to check its stock.</p>'}`;
+    // The bar replaces the review on narrow screens, so the stock warning must be there too.
+    if (s.warning && window.innerWidth < 1024) $('list').insertAdjacentHTML('beforeend', `<li>${s.warning}</li>`);
+    if (keep) {
+      const el = keep[0].startsWith('[') ? document.querySelector(keep[0]) : $(keep[0]);
+      if (el) { el.focus(); if (keep[1] != null) el.setSelectionRange(keep[1], keep[1]); }
+    }
+  }
+
+  document.addEventListener('click', (e) => {
+    const b = e.target.closest('[data-act]');
+    if (!b) return;
+    const { act, id } = b.dataset;
+    if (act === 'continue') return $('next').scrollIntoView({ behavior: 'smooth' });
+    const p = packages.find((x) => x.id === id);
+    const c = chosen[id];
+    if (act === 'add') chosen[id] = { qty: '1', editing: false, price: '' };
+    if (act === 'more') c.qty = String(qtyOf(c) + 1);
+    if (act === 'less') { if (qtyOf(c) > 1) c.qty = String(qtyOf(c) - 1); else delete chosen[id]; }
+    if (act === 'edit') { c.editing = true; c.price = String(p.price); }
+    if (act === 'list') c.editing = false;
+    render();
+    if (act === 'add') $('qty-' + id).focus();
+    if (act === 'edit') $('price-' + id).select();
+    if (act === 'less' && !chosen[id]) { document.querySelector(`[data-act="add"][data-id="${id}"]`).focus(); $('announce').textContent = `${p.name} removed.`; }
+  });
+  document.addEventListener('input', (e) => {
+    const { field, id } = e.target.dataset;
+    if (!field) return;
+    chosen[id][field === 'qty' ? 'qty' : 'price'] = e.target.value;
+    render();
+  });
+  $('branch').addEventListener('change', render);
+  window.addEventListener('resize', render);
+  render();
+</script>
+</body>
+</html>
