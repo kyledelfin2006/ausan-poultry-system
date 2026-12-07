@@ -13,11 +13,9 @@ import { Sheet } from '@/components/ui/Sheet';
 import { cn } from '@/lib/cn';
 import { PAGE_TITLE_ID } from './PageHeader';
 import { SessionBanners } from './SessionBanners';
-import { useDemo } from '@/features/demo/useDemo';
 
 export function AppShell() {
   const { can, me, signOut } = useSession();
-  const demo = useDemo();
   const [sheet, setSheet] = useState<'new' | 'more' | null>(null);
   const close = () => setSheet(null);
 
@@ -66,14 +64,12 @@ export function AppShell() {
         <header className="sticky top-0 z-10 flex items-center justify-between border-b border-border bg-surface px-4 py-2 tablet:hidden">
           <span className="flex items-center gap-2 font-heading text-lg font-bold text-brand">
             <Mark className="size-8" /> Ausan
-            {demo.enabled ? <DemoPill /> : null}
           </span>
           <span className="truncate text-sm text-muted">{me?.displayName}</span>
         </header>
 
         {/* Desktop top bar: who is signed in and the quick actions. */}
         <div className="hidden items-center justify-end gap-3 border-b border-border bg-surface px-6 py-2 tablet:flex">
-          {demo.enabled ? <DemoPill /> : null}
           <span className="mr-auto text-sm text-muted">
             Signed in as <span className="font-semibold text-text">{me?.displayName}</span>
             {me?.role === 'OWNER' ? ' (Owner)' : ' (Assistant)'}
@@ -138,15 +134,6 @@ export function AppShell() {
         </button>
       </Sheet>
     </div>
-  );
-}
-
-/** Marks a demo server so nobody mistakes sample figures for real ones. */
-function DemoPill() {
-  return (
-    <span className="rounded-full bg-low-bg px-2.5 py-0.5 font-sans text-xs font-semibold text-low-fg" title="Sample data; the owner can reset it in Settings">
-      Demo data
-    </span>
   );
 }
 

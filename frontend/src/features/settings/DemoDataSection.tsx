@@ -96,7 +96,7 @@ export function DemoDataSection() {
       <h2 id="demo-data" className="text-xl">
         Demo data
       </h2>
-      <p className="mt-1 max-w-prose text-sm text-muted">This server runs in demo mode. Both actions sign everyone out.</p>
+      <p className="mt-1 max-w-prose text-sm text-muted">This server runs in demo mode: every figure is sample data, not a real business record. Resetting or clearing signs everyone out.</p>
 
       {canRun ? (
         <ul className="mt-2 divide-y divide-border border-t border-border">
