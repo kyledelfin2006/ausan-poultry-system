@@ -7,8 +7,7 @@ import { cn } from '@/lib/cn';
 /** Builds one sprite from its file in `public/brand` (rendered by `npm run brand:icons`). */
 function sprite(name: 'delivery' | 'alert' | 'cash') {
   return function Sprite({ className }: { className?: string }) {
-    // In the red sidebar the red tile would melt into the panel, so a light ring sets it apart there.
-    return <img src={`/brand/sprite-${name}.webp`} alt="" aria-hidden className={cn('shrink-0 [aside_&]:rounded-[28%] [aside_&]:ring-1 [aside_&]:ring-white/80', className)} />;
+    return <img src={`/brand/sprite-${name}.webp`} alt="" aria-hidden className={cn('shrink-0', className)} />;
   };
 }
 

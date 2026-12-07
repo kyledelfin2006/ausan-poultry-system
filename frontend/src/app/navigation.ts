@@ -2,22 +2,20 @@
  * Navigation by capability (ui-design.md §6). An item without `capability` is for every signed-in user; with one,
  * it is absent (not disabled) for users who lack it.
  */
-import { ChartColumn, LayoutDashboard, Package, Receipt, ScrollText, Settings, ShoppingCart, Tags, Users, Wallet } from 'lucide-react';
-import type { ComponentType } from 'react';
-import { DeliverySprite } from '@/components/brand/Sprites';
+import { ChartColumn, LayoutDashboard, Package, Receipt, ScrollText, Settings, ShoppingCart, Tags, Truck, Users, Wallet, type LucideIcon } from 'lucide-react';
 import type { Capability } from '@/api/types';
 
 export interface NavItem {
   to: string;
   label: string;
-  icon: ComponentType<{ className?: string; 'aria-hidden'?: boolean }>;
+  icon: LucideIcon;
   capability?: Capability;
 }
 
 /** Sidebar order. Users and Audit are the Admin group. */
 export const mainNav: NavItem[] = [
   { to: '/', label: 'Dashboard', icon: LayoutDashboard },
-  { to: '/deliveries', label: 'Deliveries', icon: DeliverySprite },
+  { to: '/deliveries', label: 'Deliveries', icon: Truck },
   { to: '/stock', label: 'Stock', icon: Package },
   { to: '/finance', label: 'Finance', icon: Wallet },
   { to: '/reports', label: 'Reports', icon: ChartColumn },
@@ -33,7 +31,7 @@ export const accountNav: NavItem = { to: '/settings', label: 'Settings', icon: S
 
 /** The (+) quick actions: the daily jobs, reachable from anywhere (ui-design.md §1). */
 export const quickActions: NavItem[] = [
-  { to: '/deliveries/new', label: 'Create delivery', icon: DeliverySprite },
+  { to: '/deliveries/new', label: 'Create delivery', icon: Truck },
   { to: '/stock/record?type=PURCHASE', label: 'Record purchase', icon: ShoppingCart },
   { to: '/finance/expense', label: 'Record expense', icon: Receipt },
 ];
