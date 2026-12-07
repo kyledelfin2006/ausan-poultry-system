@@ -179,7 +179,8 @@ export function CheckboxField({ label, className, ref, ...input }: Omit<InputHTM
   );
 }
 
-function FieldError({ id, message }: { id: string | undefined; message: string | undefined }) {
+/** An error in words with an icon; exported for controls that are not one of the fields above. */
+export function FieldError({ id, message }: { id: string | undefined; message: string | undefined }) {
   if (!message) return null;
   return (
     <p id={id} className="flex items-start gap-1 text-sm font-semibold text-error-fg">

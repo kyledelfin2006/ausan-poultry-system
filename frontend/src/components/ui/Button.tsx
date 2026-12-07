@@ -6,7 +6,7 @@
  * and a deeper fill, released in 150 ms; focus is the global 2 px ring; disabled is 40 % opacity with no pointer
  * events; busy never reacts. Under prefers-reduced-motion there is no scaling, and the fill and shadow still show it.
  */
-import type { ButtonHTMLAttributes, ReactNode } from 'react';
+import type { ButtonHTMLAttributes, ReactNode, Ref } from 'react';
 import { cva, type VariantProps } from 'class-variance-authority';
 import { LoaderCircle } from 'lucide-react';
 import { cn } from '@/lib/cn';
@@ -41,6 +41,7 @@ export interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement>, Va
   busy?: boolean;
   /** Icon shown before the label; hidden from screen readers. */
   icon?: ReactNode;
+  ref?: Ref<HTMLButtonElement>;
 }
 
 /** A button; defaults to type="button" so it never submits a form by accident. */
