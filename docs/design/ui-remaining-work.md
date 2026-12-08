@@ -191,7 +191,7 @@ owner-only `GET /api/reports/profit`, `GET /api/reports/profit-series`, `GET /ap
 
 | Item | Notes |
 |---|---|
-| README GIF | Recaptured on 2026-12-06 from the Docker demo with a puppeteer-core script driving the installed Chrome (frames captured, captioned and assembled into `assets/readme/ausan-demo.gif` with Pillow). The scripts lived in a session scratchpad, not the repository: rebuild them if the screens change again |
+| README GIF | Recaptured on 2026-12-09 from the Docker demo with a Node script driving the installed Chrome over DevTools (frames captured, captioned and assembled into `assets/readme/ausan-demo.gif` with Pillow). The scripts lived in a session scratchpad, not the repository: rebuild them if the screens change again |
 | Bundle size | Done on 2026-12-08: screens are separate files and the libraries have their own (largest 350 kB, 109 kB gzipped); no Vite warning |
 | Who recorded something | `createdBy` is a user id and assistants cannot list users, so the UI shows no names (ui-design.md §9). Needs an API change if wanted |
 | Customer records | Deliveries use free-text customer names; no customer list exists |
