@@ -1,6 +1,8 @@
 # Product: what it does and for whom
 
-**Ausan Poultry Farm** is a trading business with two branches, **Aklan Branch** and **Antique Branch**. It buys cages, chickens, nipples, water jugs, feeders and feed from suppliers and resells them in fixed packages through deliveries. Stock, deliveries and money used to live in notebooks, calculators and phone calls, so nobody could easily verify current stock, trace a delivery, or see how sales and expenses affected cash.
+**Ausan Agri Trading** is a trading and ready-to-lay (RTL) delivery business with two branches, **Aklan Branch** and **Antique Branch**. It buys cages, chickens, nipples, water jugs, feeders and feed from suppliers and sells goods and fulfills RTL deliveries in fixed packages. Its public-facing page is [Ausan Agri Trading on Facebook](https://www.facebook.com/ausanfarm).
+
+Stock, deliveries and money used to live in notebooks, calculators and phone calls, making it difficult to verify current stock, trace a delivery, or see how sales and expenses affected cash. The system brings those records together so staff can check stock and delivery history while the owner can understand the effect of business activity on cash and profit.
 
 The **Ausan Poultry System** is the shared record: one place for stock, deliveries and finance, with a history that cannot be quietly rewritten. Currency is PHP; dates are Manila business dates.
 

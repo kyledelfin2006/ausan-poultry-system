@@ -26,9 +26,9 @@
 
 ## Project Overview
 
-The **Ausan Poultry System** is the backend for the Ausan Poultry Farm business. Despite the name, Ausan is a **trading business**, not a farm: it buys cages, chickens, nipples, feeders, feed bags and water jugs from suppliers and resells them in pre-set **packages** through **deliveries**, across two branches: **Aklan Branch** and **Antique Branch**. Currency is PHP.
+The **Ausan Poultry System** supports **Ausan Agri Trading**, a trading and ready-to-lay (RTL) delivery business operating across **Aklan Branch** and **Antique Branch**. It buys cages, chickens, nipples, feeders, feed bags and water jugs from suppliers, then sells goods and fulfills RTL deliveries in pre-set **packages**. See [Ausan Agri Trading on Facebook](https://www.facebook.com/ausanfarm).
 
-Before the system, stock, deliveries and money lived in paper logs, notepads and phone calls. The system replaces them with one shared record: a paid delivery creates the stock movement, the sale, the cost of goods and the payment in a single transaction, and nothing saved is ever edited or deleted, so the owner can audit the history.
+Before the system, stock, deliveries and money lived in paper logs, notepads and phone calls. The shared record improves day-to-day visibility by helping staff verify stock, trace deliveries, and see how sales and expenses affect cash. A paid delivery creates the stock movement, sale, cost of goods and payment in a single transaction; saved history remains auditable.
 
 | Layer | Technology |
 |---|---|

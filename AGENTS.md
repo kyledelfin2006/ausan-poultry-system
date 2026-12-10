@@ -5,9 +5,10 @@ detailed docs instead of repeating them. If this file and a linked doc disagree,
 
 ## What this is
 
-**Ausan Poultry System**: a backend for a *trading* business with two branches (Aklan Branch and Antique Branch). It buys cages, chickens, nipples,
-water jugs, feeders and feed from suppliers and resells them in fixed packages through deliveries. "Farm" is only the
-name; nothing is raised. Currency is PHP, dates are Manila business dates. Two roles: **OWNER** (everything, including
+**Ausan Poultry System**: a backend for **Ausan Agri Trading**, a trading and ready-to-lay (RTL) delivery business with two
+branches (Aklan Branch and Antique Branch). It buys cages, chickens, nipples, water jugs, feeders and feed from suppliers
+and resells them in fixed packages through deliveries. Currency is PHP, dates are Manila business dates. Two roles:
+**OWNER** (everything, including
 cost and profit) and **ASSISTANT** (records purchases and deliveries; cannot see cost or profit, cancel, return, refund
 or edit the catalog or users). The React frontend lives in `frontend/` (foundation built; screens follow the phases in
 [docs/design/ui-implementation-plan.md](docs/design/ui-implementation-plan.md)). Details: [docs/product.md](docs/product.md).
