@@ -2,7 +2,7 @@
 
 # ---- UI stage --------------------------------------------------------------
 # Builds the React app; its static files are copied into the jar below, so one image serves UI and API from one origin.
-FROM node:24-alpine AS ui
+FROM node:25-alpine AS ui
 WORKDIR /ui
 # Lockfile first so the package layer is cached until dependencies change.
 COPY frontend/package.json frontend/package-lock.json ./
