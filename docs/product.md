@@ -41,7 +41,7 @@ flowchart TD
 - **Cancel, return, refund.** Cancelling an active delivery or returning a done one restores stock and reverses the sale, but keeps the customer's payment visible as *retained* until refunded.
 - **Finance ledger.** Sales, payments, refunds, purchases and expenses as append-only entries.
 - **Reports.** Net sales, collections, cash movement and profit as distinct figures for any period, plus a dashboard, day and month series and CSV exports. A stock purchase is cash out but reaches profit only when the stock is delivered, so cost is never counted twice.
-- **Audit trail.** Who changed users, products, branches and packages, and what.
+- **Audit trail.** Who changed users, products, branches and packages, and what; and every delivery sold at a price other than the package's list price (staff may override the price, and the owner sees each override with who made it).
 - **Two roles** with cost and profit hidden from assistants.
 
 Out of scope: GPS and routing, a driver app, payroll, transfers between branches, multiple currencies. The web frontend (React) is not built yet.

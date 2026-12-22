@@ -179,6 +179,61 @@ class AuditTrailTests {
         assertThat(read.body()).contains(requestId);
     }
 
+    /**
+     * A delivery sold away from the list price is recorded with who sold it and each overridden line; a delivery at list
+     * price is not; and a delivery refused for short stock leaves no row, because the row shares its transaction.
+     */
+    @Test
+    void deliveryPriceOverridesAreRecordedInTheDeliveryTransaction() throws Exception {
+        var api = api();
+        String owner = api.ownerToken();
+        var seller = api.createUserWithId(owner, "ASSISTANT");
+        String assistant = api.login(seller.username(), PASSWORD);
+
+        // A private product, package and branch, so no other test's stock or prices can interfere.
+        String tag = Long.toHexString(System.nanoTime());
+        var product = api.call("POST", "/api/products", owner, "{\"name\":\"OvP-%s\",\"unit\":\"pc\"}".formatted(tag));
+        long productId = Long.parseLong(field(product.body(), "id"));
+        var pkg = api.call("POST", "/api/packages", owner,
+                "{\"sku\":\"OV-%s\",\"name\":\"Ov %s\",\"price\":1000.00,\"items\":[{\"productId\":%d,\"quantity\":1}]}".formatted(tag, tag, productId));
+        assertThat(pkg.statusCode()).as(pkg.body()).isEqualTo(201);
+        long packageId = Long.parseLong(field(pkg.body(), "id"));
+        long branch = jdbc.queryForObject("insert into branch (name) values (?) returning id", Long.class, "ov-" + tag);
+        var stocked = api.call("POST", "/api/stock/movements", owner, """
+                {"productId":%d,"branchId":%d,"type":"PURCHASE","quantityDelta":3,"unitCost":100.00,"paymentMethod":"CASH","occurredOn":"2026-01-02"}"""
+                .formatted(productId, branch));
+        assertThat(stocked.statusCode()).as(stocked.body()).isEqualTo(201);
+        String delivery = """
+                {"customerName":"Juan","driverName":"Pedro","fromBranchId":%d,"destination":"Kalibo",
+                 "paymentMethod":"CASH","lines":[{"packageId":%d,"quantity":%d%s}]}""";
+
+        var discounted = api.call("POST", "/api/deliveries", assistant, delivery.formatted(branch, packageId, 2, ",\"unitPrice\":750"));
+        assertThat(discounted.statusCode()).as(discounted.body()).isEqualTo(201);
+        long discountedId = Long.parseLong(field(discounted.body(), "id"));
+        var rows = rows("DELIVERY", discountedId);
+        assertThat(rows).singleElement().satisfies(row -> {
+            assertThat(row).containsEntry("action", "PRICE_OVERRIDDEN").containsEntry("actor_username", seller.username());
+            assertThat((String) row.get("summary")).startsWith(field(discounted.body(), "code") + "; ")
+                    .endsWith("Ov " + tag + ": 1000.00 -> 750.00 x 2 (-500.00)").doesNotContain("Juan");
+        });
+
+        // At list price: no row.
+        var listPrice = api.call("POST", "/api/deliveries", assistant, delivery.formatted(branch, packageId, 1, ""));
+        assertThat(listPrice.statusCode()).as(listPrice.body()).isEqualTo(201);
+        assertThat(rows("DELIVERY", Long.parseLong(field(listPrice.body(), "id")))).isEmpty();
+
+        // The branch is now empty: the overridden sale is refused and its audit row rolls back with it.
+        var shortStock = api.call("POST", "/api/deliveries", assistant, delivery.formatted(branch, packageId, 1, ",\"unitPrice\":1"));
+        assertThat(shortStock.statusCode()).as(shortStock.body()).isEqualTo(409);
+        assertThat(jdbc.queryForObject("select count(*) from audit_log where action = 'PRICE_OVERRIDDEN' and summary like ?",
+                Long.class, "%Ov " + tag + ":%")).isEqualTo(1);
+
+        // The owner finds it through the API by its delivery.
+        var read = api.call("GET", "/api/audit?entityType=DELIVERY&entityId=" + discountedId, owner, null);
+        assertThat(read.statusCode()).isEqualTo(200);
+        assertThat(read.body()).contains("PRICE_OVERRIDDEN", "1000.00 -> 750.00");
+    }
+
     /** Only the owner may read the trail: anonymous is 401, assistant is 403 and sees nothing. */
     @Test
     void onlyTheOwnerCanReadTheTrail() throws Exception {

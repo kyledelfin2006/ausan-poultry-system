@@ -40,7 +40,7 @@ class ModuleBoundaryTests {
             "catalog", Set.of("audit", "identity", "shared"),
             "finance", Set.of("identity", "shared"),
             "stock", Set.of("catalog", "finance", "identity", "shared"),
-            "delivery", Set.of("catalog", "stock", "finance", "identity", "shared"),
+            "delivery", Set.of("audit", "catalog", "stock", "finance", "identity", "shared"),
             "report", Set.of("finance", "stock", "identity", "shared"));
 
     /**

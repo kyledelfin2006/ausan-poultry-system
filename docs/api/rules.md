@@ -37,7 +37,7 @@ Owners read every type; assistants read only sales, reversals, payments and refu
 
 A delivery sells packages from one branch and is **paid in full when created**. Status: `ACTIVE -> DONE`, `ACTIVE -> CANCELLED`, `DONE -> RETURNED`; `CANCELLED` and `RETURNED` are final. A Done delivery cannot be cancelled (return it). Deliveries are never edited or deleted; line names and prices are frozen at sale time.
 
-- **Create** (any role), in **one transaction**: deduct every package's contents from the branch (all-or-nothing), then write `SALE`, `COST_OF_GOODS` (at the branch's average cost at that moment) and `PAYMENT_IN`. `unitPrice` per line optionally overrides the package price for this delivery only.
+- **Create** (any role), in **one transaction**: deduct every package's contents from the branch (all-or-nothing), then write `SALE`, `COST_OF_GOODS` (at the branch's average cost at that moment) and `PAYMENT_IN`. `unitPrice` per line optionally overrides the package price for this delivery only. Any role may override; a price that differs from the package's list price writes one `PRICE_OVERRIDDEN` audit row for the delivery, in the same transaction (a refused delivery leaves none).
 - **Quote** (any role): `POST /api/deliveries/quote` with `fromBranchId` and `lines` (the same line format as create) returns the priced lines and `total` exactly as creating would store them, plus each product's `required`, `available` (the branch balance now) and `shortfall`. It saves and reserves nothing, so stock can change before the delivery is created, which still decides (`409` on a shortfall). Use it to show the total before saving.
 - **Done** (any role) has no stock or money effect.
 - **Cancel** (ACTIVE) and **return** (DONE, whole delivery only): stock goes back at its original cost and `SALE_REVERSAL` and `COGS_REVERSAL` are written. The payment is **kept** as `retainedPayment`; money leaves only through a refund.
@@ -83,7 +83,7 @@ Read-only, from the finance ledger and stock. Periods are inclusive Manila busin
 
 ## Audit trail (OWNER)
 
-An append-only record of who changed master data: users, products, branches, packages. It is written in the same transaction as the change, and the database refuses `UPDATE`, `DELETE` and `TRUNCATE` on it. Actions: `CREATED`, `UPDATED` (lists only changed fields as `field: old -> new`), `PASSWORD_RESET`, `PASSWORD_CHANGED`, `SIGNED_OUT`. A no-op update is not recorded; summaries never contain secrets. Filters: `entityType`, `entityId`, `actorId`, `from`, `to`. Money and stock have their own ledgers, each row carrying its author.
+An append-only record of who changed master data (users, products, branches, packages) and who sold a delivery away from a package's list price. It is written in the same transaction as the change, and the database refuses `UPDATE`, `DELETE` and `TRUNCATE` on it. Actions: `CREATED`, `UPDATED` (lists only changed fields as `field: old -> new`), `PASSWORD_RESET`, `PASSWORD_CHANGED`, `SIGNED_OUT`, and `PRICE_OVERRIDDEN` on a `DELIVERY` (summary: the delivery code, then per overridden line `package: list -> charged x quantity (difference)`; no customer details). A no-op update is not recorded; summaries never contain secrets. Filters: `entityType`, `entityId`, `actorId`, `from`, `to`. Money and stock have their own ledgers, each row carrying its author.
 
 ## User administration (OWNER)
 

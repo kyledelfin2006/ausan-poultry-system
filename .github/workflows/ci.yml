@@ -13,6 +13,9 @@ concurrency:
   # Cancel superseded PR runs; retain a result for every push to main.
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
+# Every action is pinned to a full commit SHA (the tag it came from is in the trailing comment): a tag can be moved to
+# other code by whoever controls the action, a commit cannot. Dependabot updates the SHA and the comment together.
+
 # Tests and the dependency scanner only need to read repository contents.
 permissions:
   contents: read
@@ -25,9 +28,9 @@ jobs:
     timeout-minutes: 15
     steps:
       # Fetch the exact commit being checked.
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
       # Match the Maven toolchain in pom.xml and reuse downloaded dependencies.
-      - uses: actions/setup-java@v6
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6
         with:
           # Temurin supplies the JDK required by Maven Enforcer.
           distribution: temurin
@@ -44,7 +47,7 @@ jobs:
         if: ${{ !cancelled() }}
         run: ./mvnw -B -ntp javadoc:javadoc
       # The integration job needs this exact unit execution data for the combined gate.
-      - uses: actions/upload-artifact@v7
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
           # A named artifact transfers execution data between isolated jobs.
           name: unit-coverage
@@ -53,7 +56,7 @@ jobs:
           if-no-files-found: error
           retention-days: 1
       # Keep failed test reports available without hiding the job failure.
-      - uses: actions/upload-artifact@v7
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         if: failure()
         with:
           name: unit-surefire-reports
@@ -68,9 +71,9 @@ jobs:
     timeout-minutes: 30
     steps:
       # Build the same commit whose unit coverage was uploaded.
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
       # Testcontainers uses Docker preinstalled on the Ubuntu runner.
-      - uses: actions/setup-java@v6
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6
         with:
           # Use the same JDK and dependency cache as unit-test.
           distribution: temurin
@@ -79,7 +82,7 @@ jobs:
       # Fix wrapper execution before invoking Maven.
       - run: chmod +x mvnw
       # Restore unit data under the directory read by JaCoCo's verify-phase merge.
-      - uses: actions/download-artifact@v8
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
         with:
           # Download the artifact produced by this workflow's unit-test job.
           name: unit-coverage
@@ -115,7 +118,7 @@ jobs:
           print(f"| **all** | **{ratio('LINE', rows)}** | **{ratio('BRANCH', rows)}** |")
           EOF
       # Keep the browsable JaCoCo HTML report for two weeks.
-      - uses: actions/upload-artifact@v7
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         if: always()
         with:
           name: jacoco-report
@@ -123,7 +126,7 @@ jobs:
           if-no-files-found: ignore
           retention-days: 14
       # Preserve Surefire diagnostics whenever integration or coverage fails.
-      - uses: actions/upload-artifact@v7
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         if: failure()
         with:
           name: integration-surefire-reports
@@ -136,9 +139,9 @@ jobs:
     timeout-minutes: 20
     steps:
       # Trivy reads the pom.xml from this commit, with no repository write access.
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
       # A warm Maven cache lets Trivy resolve transitive POMs without excess remote requests.
-      - uses: actions/setup-java@v6
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6
         with:
           # Java and Maven match the build; Maven's cache also speeds up POM resolution.
           distribution: temurin
@@ -150,7 +153,7 @@ jobs:
       - run: ./mvnw -B -ntp dependency:resolve
       # Trivy's filesystem scanner reads Maven compile/runtime scopes, including transitives.
       - name: Scan production dependencies
-        uses: aquasecurity/trivy-action@v0.36.0
+        uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
         with:
           # The filesystem mode reads dependency metadata from this checkout.
           scan-type: fs
@@ -176,9 +179,9 @@ jobs:
         working-directory: frontend
     steps:
       # Fetch the exact commit being checked.
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
       # Node matches frontend/package.json engines; the npm cache is keyed by the lockfile.
-      - uses: actions/setup-node@v5
+      - uses: actions/setup-node@a0853c24544627f65ddf259abe73b1d18a591444 # v5
         with:
           node-version: '24'
           cache: npm
@@ -200,10 +203,43 @@ jobs:
       - name: Audit production dependencies
         run: npm audit --omit=dev --audit-level=high
 
+  # Build the production image without publishing it and scan its operating-system packages (the JRE base image),
+  # which the pom.xml scan above cannot see. Runs on pull requests too, so a vulnerable base image blocks the merge.
+  image-scan:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - uses: docker/setup-buildx-action@8d2750c68a42422c14e847fe6c8ac0403b4cbd6f # v3
+      # Load the image into the runner's Docker instead of pushing it; reuse the publish job's layer cache.
+      - name: Build image
+        uses: docker/build-push-action@10e90e3645eae34f1e60eeb005ba3a3d33f178e8 # v6
+        with:
+          context: .
+          file: Dockerfile
+          load: true
+          push: false
+          tags: ausan-poultry-system:scan
+          cache-from: type=gha
+      - name: Scan image
+        uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
+        with:
+          scan-type: image
+          image-ref: ausan-poultry-system:scan
+          scanners: vuln
+          # Libraries are already gated by security-scan; this job adds the OS packages of the runtime image.
+          vuln-type: os
+          format: table
+          severity: HIGH,CRITICAL
+          exit-code: '1'
+          # Only findings with a published fix block: the remedy is a newer base image digest (Dependabot proposes it),
+          # and an unfixed OS package would otherwise block every merge with nothing anyone could change.
+          ignore-unfixed: true
+
   # Build the production image from the exact commit that passed every gate, and publish it for the deploy host.
   publish-image:
-    # Publish only after all three gates pass; a failing commit never reaches the registry.
-    needs: [unit-test, integration-test, security-scan, frontend]
+    # Publish only after every gate passes; a failing commit never reaches the registry.
+    needs: [unit-test, integration-test, security-scan, frontend, image-scan]
     # Pull requests are checked but never publish; only commits that land on main are released.
     if: ${{ github.event_name == 'push' && github.ref == 'refs/heads/main' }}
     runs-on: ubuntu-latest
@@ -212,13 +248,16 @@ jobs:
     permissions:
       contents: read
       packages: write
+      # Signing the build provenance: an OIDC token for Sigstore, and the right to store the attestation.
+      id-token: write
+      attestations: write
     steps:
       # Build the same commit that the gates tested.
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
       # Buildx is needed for the layer cache and the multi-step build below.
-      - uses: docker/setup-buildx-action@v3
+      - uses: docker/setup-buildx-action@8d2750c68a42422c14e847fe6c8ac0403b4cbd6f # v3
       # GITHUB_TOKEN authenticates to GHCR; no personal token is stored in the repository.
-      - uses: docker/login-action@v3
+      - uses: docker/login-action@c94ce9fb468520275223c153574b00df6fe4bcc9 # v3
         with:
           registry: ghcr.io
           username: ${{ github.actor }}
@@ -226,7 +265,7 @@ jobs:
       # Tag each image with the commit and with "main"; the deploy host follows "main" and rolls back by digest.
       - name: Image tags
         id: meta
-        uses: docker/metadata-action@v5
+        uses: docker/metadata-action@c299e40c65443455700f0fdfc63efafe5b349051 # v5
         with:
           images: ghcr.io/${{ github.repository }}
           tags: |
@@ -234,7 +273,8 @@ jobs:
             type=sha,format=long
       # Build from the Dockerfile (tests run in the gates above, so the image build skips them) and push.
       - name: Build and push image
-        uses: docker/build-push-action@v6
+        id: push
+        uses: docker/build-push-action@10e90e3645eae34f1e60eeb005ba3a3d33f178e8 # v6
         with:
           context: .
           file: Dockerfile
@@ -244,3 +284,11 @@ jobs:
           # Reuse layers between runs so the Maven download layer is not rebuilt each time.
           cache-from: type=gha
           cache-to: type=gha,mode=max
+      # Signed provenance (which workflow and commit built this digest), so the deploy host can check an image came from
+      # this pipeline before running it: gh attestation verify oci://<image>@<digest> --repo <owner>/<repo>.
+      - name: Attest build provenance
+        uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4
+        with:
+          subject-name: ghcr.io/${{ github.repository }}
+          subject-digest: ${{ steps.push.outputs.digest }}
+          push-to-registry: true

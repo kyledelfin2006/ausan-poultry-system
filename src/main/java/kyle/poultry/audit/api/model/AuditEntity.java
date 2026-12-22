@@ -12,5 +12,7 @@ public enum AuditEntity {
     /** A branch (module {@code catalog}). */
     BRANCH,
     /** A sales package (module {@code catalog}). */
-    PACKAGE
+    PACKAGE,
+    /** A delivery (module {@code delivery}); audited only for price overrides, not for every sale. */
+    DELIVERY
 }

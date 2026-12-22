@@ -39,7 +39,8 @@ public class TestcontainersConfiguration {
     /**
      * Test-only secrets; production supplies these through the environment.
      *
-     * @return a registrar that sets the JWT signing secret and the bootstrap owner's credentials
+     * @return a registrar that sets the JWT signing secret, the bootstrap owner's credentials and a per-address login
+     *         limit high enough for a whole test run from one address
      */
     @Bean
     DynamicPropertyRegistrar testSecrets() {
@@ -51,6 +52,9 @@ public class TestcontainersConfiguration {
             registry.add("app.bootstrap.owner-password", () -> OWNER_PASSWORD);
             // Keep the shared owner fixture stable; password-change enforcement is exercised through owner resets.
             registry.add("app.bootstrap.require-password-change", () -> false);
+            // Every test logs in from 127.0.0.1 against one shared application, so the per-address login limit would
+            // add up failures across unrelated tests; LoginThrottleTests and AuthControllerSecurityLogTests cover it.
+            registry.add("app.login.address-max-failures", () -> 1_000_000);
         };
     }
 }

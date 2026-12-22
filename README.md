@@ -9,7 +9,7 @@
   <a href="https://github.com/kyledelfin2006/ausan-poultry-system/actions/workflows/ci.yml"><img alt="CI" src="https://img.shields.io/github/actions/workflow/status/kyledelfin2006/ausan-poultry-system/ci.yml?branch=main&label=CI&logo=github"></a>
   <img alt="CD: image publish, pull-based deploy" src="https://img.shields.io/badge/CD-pull--based-lightgrey?logo=github">
   <img alt="Java 25" src="https://img.shields.io/badge/Java-25-ED8B00?logo=openjdk&logoColor=white">
-  <img alt="Spring Boot 4.2.0" src="https://img.shields.io/badge/Spring%20Boot-4.2.0-6DB33F?logo=springboot&logoColor=white">
+  <img alt="Spring Boot 4.2.1" src="https://img.shields.io/badge/Spring%20Boot-4.2.0-6DB33F?logo=springboot&logoColor=white">
   <img alt="React 19: foundation built" src="https://img.shields.io/badge/React-19%20foundation-61DAFB?logo=react&logoColor=black">
   <img alt="TypeScript" src="https://img.shields.io/badge/TypeScript-5.9-3178C6?logo=typescript&logoColor=white">
   <img alt="PostgreSQL 17" src="https://img.shields.io/badge/PostgreSQL-17-4169E1?logo=postgresql&logoColor=white">
@@ -33,7 +33,7 @@ Before the system, stock, deliveries and money lived in paper logs, notepads and
 | Layer | Technology |
 |---|---|
 | Language / runtime | Java 25 |
-| Framework | Spring Boot 4.2.0 (Web MVC, Data JPA, Security, Validation, Actuator) |
+| Framework | Spring Boot 4.2.1 (Web MVC, Data JPA, Security, Validation, Actuator) |
 | Database | PostgreSQL 17, Flyway migrations |
 | Auth | Stateless JWT (HS256), username and password |
 | API contract | OpenAPI (springdoc), committed as `docs/api/openapi.json` |
@@ -297,7 +297,7 @@ There is no separate `SECURITY.md`. The security reference (assets, threat model
 
 ## API Usage & Documentation
 
-Exchange a username and password for a JWT (8 hours, no refresh) and send it as `Authorization: Bearer <token>`. After 5 failed attempts in 15 minutes a username is throttled (`429`).
+Exchange a username and password for a JWT (8 hours, no refresh) and send it as `Authorization: Bearer <token>`. After 5 failed attempts in 15 minutes a username is throttled (`429`), and after 20 failures from one address across any usernames that address is too.
 
 ```http
 POST /api/auth/login
@@ -322,7 +322,7 @@ Idempotency-Key: 6f1c1d3e-5b0a-4a52-9d2b-0c3a6a1c9a10
 | [README.md](docs/api/README.md) | Conventions, paging, roles, session and CORS |
 | [rules.md](docs/api/rules.md) | Business rules behind the endpoints |
 | [errors.md](docs/api/errors.md) | Stable error codes |
-| [openapi.json](docs/api/openapi.json) | Generated contract; the running app serves it at `/v3/api-docs` (token required) |
+| [openapi.json](docs/api/openapi.json) | Generated contract; the running app serves it at `/v3/api-docs` (token required; off in `prod`) |
 
 `OpenApiSnapshotTests` fails when the code and `openapi.json` differ. After an intended API change run `./mvnw test "-Dtest=OpenApiSnapshotTests" "-Dopenapi.update=true"` and commit the regenerated file.
 
@@ -366,7 +366,7 @@ Production runs two containers, `app` and `postgres`, on one private Compose net
 
 ### Local stack (compose.yaml)
 
-`compose.yaml` runs only `postgres:17` (database, user and password `poultry`, port `5432`, volume `pgdata`). Spring Boot's docker-compose support starts it with the app. Do not reuse these credentials anywhere real.
+`compose.yaml` runs only `postgres:17` (database, user and password `poultry`, port `5432` on localhost only, volume `pgdata`). Spring Boot's docker-compose support starts it with the app. Do not reuse these credentials anywhere real.
 
 ### Demo stack (compose.demo.yaml)
 
@@ -392,13 +392,13 @@ Scheduling examples (cron, Windows Task Scheduler) and a restore drill are in [d
 
 ### Networking, ports, volumes, and health
 
-- **Ports:** the app is published on `${APP_PORT:-8080}`; PostgreSQL is **not** published in production (only the app can reach it). Development publishes `5432`.
+- **Ports:** the app is published on `${APP_PORT:-8080}`; PostgreSQL is **not** published in production (only the app can reach it). Development publishes `5432` on `127.0.0.1` only.
 - **Volumes:** `pgdata` (named `ausan_pgdata` in production) holds the database and survives rebuilds.
 - **Health:** PostgreSQL uses `pg_isready`; the app uses `/actuator/health`. In production only `/actuator/health` and `info` are exposed.
 
 ### Image pinning and updates
 
-Base images are pinned to a major tag (`postgres:17`, `eclipse-temurin:25-*`), not a digest. Dependabot opens weekly update pull requests for Maven, GitHub Actions and Docker, and each runs the full CI.
+Base images are pinned to a tag and a digest (`postgres:17@sha256:…`, `eclipse-temurin:25-*@sha256:…`), so a rebuild starts from exactly the image CI scanned; the runtime stage then runs `apk upgrade`, because Alpine ships security fixes before the base image is rebuilt with them. GitHub Actions are pinned to full commit SHAs (the tag in a trailing comment), and the Maven wrapper checks the Maven download against `distributionSha256Sum`. When upgrading Maven, update both `distributionUrl` and the checksum: Maven Central publishes only a SHA-512, so download the zip, check it against that SHA-512, then take its SHA-256; a wrapper update whose checksum does not match fails the build. Dependabot opens weekly update pull requests for Maven, GitHub Actions and Docker, and each runs the full CI.
 
 ### Docker safety rules
 

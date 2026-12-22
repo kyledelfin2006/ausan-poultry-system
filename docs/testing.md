@@ -29,7 +29,7 @@ The coverage floors sit a little below current values. Raise them when coverage 
 
 The coverage report is `target/site/jacoco/index.html`; CI uploads it as the `jacoco-report` artifact. Integration tests start PostgreSQL 17 through Testcontainers ([decision 6](architecture/decisions.md#6-real-postgresql-in-tests)).
 
-CI (`.github/workflows/ci.yml`) runs on every pull request and on pushes to `main`: **unit-test** (untagged tests, Javadoc lint), **integration-test** (tagged PostgreSQL tests, merged coverage gate), **security-scan** (Trivy). A newer push cancels the older run. Dependabot proposes weekly updates for Maven, GitHub Actions and Docker.
+CI (`.github/workflows/ci.yml`) runs on every pull request and on pushes to `main`: **unit-test** (untagged tests, Javadoc lint), **integration-test** (tagged PostgreSQL tests, merged coverage gate), **security-scan** (Trivy on the Maven dependencies), **frontend**, and **image-scan** (builds the Docker image and runs Trivy on its OS packages; fixed HIGH/CRITICAL findings fail). On `main`, **publish-image** pushes the image and a signed build-provenance attestation. A newer push cancels the older run. Dependabot proposes weekly updates for Maven, GitHub Actions, the Dockerfile and the compose files.
 
 ## 3. Choose the smallest test that proves the promise
 

@@ -54,7 +54,7 @@ docker compose -f compose.prod.yaml --env-file .env logs -f app    # watch Flywa
 
 ## 2a. Automatic deploy from the published image
 
-The pipeline is pull-based. CI publishes `ghcr.io/kyledelfin2006/ausan-poultry-system:main` on every push to `main` after all gates pass. A Windows scheduled task on this PC runs [scripts/deploy.ps1](../scripts/deploy.ps1). GitHub never connects to this machine, so no runner or deploy secret lives in GitHub.
+The pipeline is pull-based. CI publishes `ghcr.io/kyledelfin2006/ausan-poultry-system:main` on every push to `main` after all gates pass. A Windows scheduled task on this PC runs [scripts/deploy.ps1](../scripts/deploy.ps1). GitHub never connects to this machine, so no runner or deploy secret lives in GitHub. Every published image carries a signed build-provenance attestation; to check that an image really came from this repository's CI, run `gh attestation verify oci://ghcr.io/kyledelfin2006/ausan-poultry-system:main --repo kyledelfin2006/ausan-poultry-system` (needs the GitHub CLI, signed in).
 
 Each run:
 

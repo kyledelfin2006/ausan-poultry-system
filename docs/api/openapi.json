@@ -4,7 +4,7 @@
       "AuditView" : {
         "properties" : {
           "action" : {
-            "enum" : [ "CREATED", "UPDATED", "PASSWORD_RESET", "PASSWORD_CHANGED", "SIGNED_OUT" ],
+            "enum" : [ "CREATED", "UPDATED", "PASSWORD_RESET", "PASSWORD_CHANGED", "SIGNED_OUT", "PRICE_OVERRIDDEN" ],
             "type" : "string"
           },
           "actorUserId" : {
@@ -19,7 +19,7 @@
             "type" : "integer"
           },
           "entityType" : {
-            "enum" : [ "USER", "PRODUCT", "BRANCH", "PACKAGE" ],
+            "enum" : [ "USER", "PRODUCT", "BRANCH", "PACKAGE", "DELIVERY" ],
             "type" : "string"
           },
           "id" : {
@@ -1591,7 +1591,7 @@
           "name" : "entityType",
           "required" : false,
           "schema" : {
-            "enum" : [ "USER", "PRODUCT", "BRANCH", "PACKAGE" ],
+            "enum" : [ "USER", "PRODUCT", "BRANCH", "PACKAGE", "DELIVERY" ],
             "type" : "string"
           }
         }, {

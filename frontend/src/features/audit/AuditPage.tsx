@@ -1,5 +1,6 @@
 /**
- * Audit trail (owner only, read-only): who changed users, products, branches and packages, newest first, with the
+ * Audit trail (owner only, read-only): who changed users, products, branches and packages, and who sold a delivery
+ * away from a package's list price, newest first, with the
  * filters and page kept in the address. The server writes the summaries; they never contain secrets.
  */
 import { useQuery } from '@tanstack/react-query';
@@ -26,6 +27,7 @@ const entities: Record<EntityType, { one: string; many: string }> = {
   PRODUCT: { one: 'Product', many: 'Products' },
   BRANCH: { one: 'Branch', many: 'Branches' },
   PACKAGE: { one: 'Package', many: 'Packages' },
+  DELIVERY: { one: 'Delivery', many: 'Delivery price overrides' },
 };
 
 const actions: Record<NonNullable<AuditEntry['action']>, string> = {
@@ -34,6 +36,7 @@ const actions: Record<NonNullable<AuditEntry['action']>, string> = {
   PASSWORD_RESET: 'Password reset',
   PASSWORD_CHANGED: 'Password changed',
   SIGNED_OUT: 'Signed out',
+  PRICE_OVERRIDDEN: 'Price overridden',
 };
 
 /** A positive whole number from the address, or undefined. */

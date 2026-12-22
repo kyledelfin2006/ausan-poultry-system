@@ -25,7 +25,7 @@ class LoginThrottleTests {
     }
 
     final MutableClock clock = new MutableClock();
-    final LoginThrottle throttle = new LoginThrottle(clock);
+    final LoginThrottle throttle = new LoginThrottle(clock, LoginThrottle.ADDRESS_MAX_FAILURES);
 
     /** Five failures block the key until 15 minutes after the first one, then attempts are allowed again. */
     @Test
@@ -146,5 +146,100 @@ class LoginThrottleTests {
         clock.advance(LoginThrottle.WINDOW.plusSeconds(1));
         for (int i = 0; i < LoginThrottle.MAX_FAILURES; i++) assertThat(throttle.acquire(fresh)).isNull();
         assertThat(throttle.acquire(fresh)).isNotNull();
+    }
+
+    /**
+     * Records one failed login: reserve it on both keys and never report success.
+     *
+     * @param username the attempted username
+     * @param address  the caller's address
+     * @return the wait when refused, or null when the attempt went ahead
+     */
+    private Duration failLogin(String username, String address) {
+        return throttle.acquireLogin(LoginThrottle.key(username, address), LoginThrottle.addressKey(address));
+    }
+
+    /** One address guessing once at many accounts is blocked after the address limit; other addresses are not. */
+    @Test
+    void passwordSprayingFromOneAddressIsBlocked() {
+        for (int i = 0; i < LoginThrottle.ADDRESS_MAX_FAILURES; i++)
+            assertThat(failLogin("user" + i, "10.0.0.9")).as("attempt " + i).isNull();
+
+        assertThat(failLogin("someone-new", "10.0.0.9")).isEqualTo(LoginThrottle.WINDOW);
+        assertThat(failLogin("someone-new", "10.0.0.10")).isNull();
+
+        // The block ends with the window, like the per-account one.
+        clock.advance(LoginThrottle.WINDOW.plusSeconds(1));
+        assertThat(failLogin("someone-new", "10.0.0.9")).isNull();
+    }
+
+    /** A successful login takes back only its own attempt: earlier failures from the address stay counted. */
+    @Test
+    void successDoesNotLaunderAnAddressesFailures() {
+        String address = "10.0.0.9";
+        for (int i = 0; i < LoginThrottle.ADDRESS_MAX_FAILURES - 1; i++) assertThat(failLogin("user" + i, address)).isNull();
+
+        // Logging in to a valid account many times neither blocks the address nor resets it.
+        String mine = LoginThrottle.key("attacker", address);
+        for (int i = 0; i < 50; i++) {
+            assertThat(throttle.acquireLogin(mine, LoginThrottle.addressKey(address))).isNull();
+            throttle.loginSucceeded(mine, LoginThrottle.addressKey(address));
+        }
+
+        assertThat(failLogin("last-guess", address)).isNull();
+        assertThat(failLogin("one-too-many", address)).isNotNull();
+    }
+
+    /** Attempts refused by a blocked account do not use up the address's allowance. */
+    @Test
+    void refusedAttemptsDoNotCountAgainstTheAddress() {
+        String address = "10.0.0.9";
+        for (int i = 0; i < LoginThrottle.MAX_FAILURES; i++) assertThat(failLogin("maria", address)).isNull();
+        for (int i = 0; i < 100; i++) assertThat(failLogin("maria", address)).isNotNull();
+
+        // Only the five real attempts were counted on the address, so fifteen more are allowed.
+        for (int i = 0; i < LoginThrottle.ADDRESS_MAX_FAILURES - LoginThrottle.MAX_FAILURES; i++)
+            assertThat(failLogin("other" + i, address)).as("attempt " + i).isNull();
+        assertThat(failLogin("one-too-many", address)).isNotNull();
+    }
+
+    /** Parallel guesses at different accounts from one address cannot all pass: exactly the address limit gets through. */
+    @Test
+    void acquireLoginLetsThroughExactlyTheAddressLimitUnderParallelLoad() throws Exception {
+        int threads = 64;
+        var start = new java.util.concurrent.CountDownLatch(1);
+        var allowed = new java.util.concurrent.atomic.AtomicInteger();
+        try (var pool = java.util.concurrent.Executors.newFixedThreadPool(threads)) {
+            var futures = new java.util.ArrayList<java.util.concurrent.Future<?>>();
+            for (int i = 0; i < threads; i++) {
+                String username = "user" + i;
+                futures.add(pool.submit(() -> {
+                    start.await();
+                    if (failLogin(username, "10.0.0.9") == null) allowed.incrementAndGet();
+                    return null;
+                }));
+            }
+            start.countDown();
+            for (var f : futures) f.get(10, java.util.concurrent.TimeUnit.SECONDS);
+        }
+        assertThat(allowed.get()).isEqualTo(LoginThrottle.ADDRESS_MAX_FAILURES);
+    }
+
+    /** The address key never equals an account key, even for a username chosen to look like one. */
+    @Test
+    void addressKeyIsSeparateFromAccountKeys() {
+        assertThat(LoginThrottle.addressKey("10.0.0.9"))
+                .hasSize(64)
+                .isNotEqualTo(LoginThrottle.key("address", "10.0.0.9"))
+                .isNotEqualTo(LoginThrottle.key("address#10.0.0.9", ""))
+                .isNotEqualTo(LoginThrottle.addressKey("10.0.0.10"));
+    }
+
+    /** An address limit below the per-account limit would make one user's typos block a whole office, so it is refused. */
+    @Test
+    void addressLimitBelowAccountLimitIsRejected() {
+        org.assertj.core.api.Assertions.assertThatThrownBy(() -> new LoginThrottle(clock, LoginThrottle.MAX_FAILURES - 1))
+                .isInstanceOf(IllegalArgumentException.class)
+                .hasMessageContaining("app.login.address-max-failures");
     }
 }
