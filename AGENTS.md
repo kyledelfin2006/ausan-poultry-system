@@ -84,8 +84,8 @@ decision, replace its entry and say why. Deeper detail: [overview](docs/architec
   (`CodingRulesTests` fails the build).
 - **Errors.** RFC 9457 problem details with stable codes: 400 validation, 401, 403, 404, 409 conflict (including
   constraint clashes), 422 rule violation. Every request gets an `X-Request-Id`.
-- **Audit.** Every master-data change (users, products, branches, packages) writes one `audit_log` row in the same
-  transaction. Audit rows never hold secrets.
+- **Audit.** Every master-data change (users, products, branches, packages) and every delivery price override writes one
+  `audit_log` row in the same transaction. Audit rows never hold secrets.
 
 ## Security
 

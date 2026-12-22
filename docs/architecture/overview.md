@@ -25,7 +25,7 @@ A **modular monolith** ([decision 1](decisions.md#1-modular-monolith)): packages
 | Module | Responsibility | Public face |
 |---|---|---|
 | `shared` | error handling, clock and business date, `SourceRef`, CSV writing, request-id filter, OpenAPI contract | `RuleViolation`, `ConflictException`, `NotFoundException`, `SourceRef`, `Csv` |
-| `audit` | append-only trail of changes to users, products, packages, branches | `AuditApi` |
+| `audit` | append-only trail of changes to users, products, packages, branches, and of delivery price overrides | `AuditApi` |
 | `identity` | users, roles, login, JWT, bootstrap owner, forced password change, immediate revocation, CORS | `Actor`, `Role`, `Capability`, `@RequiresCapability` |
 | `catalog` | products, branches, sales packages | `CatalogApi` |
 | `stock` | append-only movements, balances, weighted average cost, summary, reorder levels | `StockApi`, `InsufficientStockException` |
@@ -46,6 +46,7 @@ flowchart TD
     report --> finance
     identity --> audit
     catalog --> audit
+    delivery --> audit
 ```
 
 Every module may also use `shared`, and business modules use `identity` for `Actor`. Allowed dependencies, exactly as enforced:
@@ -57,7 +58,7 @@ Every module may also use `shared`, and business modules use `identity` for `Act
 | `identity`, `catalog` | `audit`, `shared` |
 | `finance` | `identity`, `shared` |
 | `stock` | `catalog`, `finance`, `identity`, `shared` |
-| `delivery` | `catalog`, `stock`, `finance`, `identity`, `shared` |
+| `delivery` | `audit`, `catalog`, `stock`, `finance`, `identity`, `shared` |
 | `report` | `finance`, `stock`, `identity`, `shared` |
 
 Rules, each failing the build when broken ([ModuleBoundaryTests](../../src/test/java/kyle/poultry/architecture/ModuleBoundaryTests.java), [CodingRulesTests](../../src/test/java/kyle/poultry/architecture/CodingRulesTests.java)):
@@ -103,7 +104,7 @@ flowchart LR
 | **Money** | `BigDecimal`, PHP, scale 2, half-up; unit costs have 4 decimals. The entry *type*, never a sign, gives direction. ([ledger and concurrency](ledger-and-concurrency.md)) |
 | **Errors** | RFC 9457 problem details: 404 not found, 422 rule violation, 409 conflict (including constraint clashes), 400 validation, 401, 403. ([errors](../api/errors.md)) |
 | **Security** | Stateless JWT re-checked against the database on every request; throttled login; deny-by-default CORS. ([security](../security.md)) |
-| **Audit** | Every master-data change writes one `audit_log` row in the same transaction; database triggers refuse update, delete and truncate. |
+| **Audit** | Every master-data change, and every delivery price override, writes one `audit_log` row in the same transaction; database triggers refuse update, delete and truncate. |
 | **Tracing** | Every request gets an `X-Request-Id`, put in the log context and stored with audit rows. |
 | **History** | Stock movements and ledger entries are never updated or deleted; a correction is a new row. |
 | **Idempotency** | Delivery creation accepts an `Idempotency-Key`; a retry returns the original. |

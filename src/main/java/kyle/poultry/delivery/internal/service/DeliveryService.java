@@ -1,5 +1,8 @@
 package kyle.poultry.delivery.internal.service;
 
+import kyle.poultry.audit.api.AuditApi;
+import kyle.poultry.audit.api.model.AuditAction;
+import kyle.poultry.audit.api.model.AuditEntity;
 import kyle.poultry.delivery.internal.model.CreateRequest;
 import kyle.poultry.delivery.internal.model.CreateResult;
 import kyle.poultry.delivery.internal.model.LineRequest;
@@ -66,6 +69,7 @@ public class DeliveryService {
     private final FinanceApi finance;
     private final Clock clock;
     private final JdbcTemplate jdbc;
+    private final AuditApi audit;
 
     /**
      * Creates the service.
@@ -76,11 +80,12 @@ public class DeliveryService {
      * @param finance    sale, cost and payment ledger
      * @param clock      source of "now" and of the farm's time zone
      * @param jdbc       used for the idempotency table and its advisory lock
+     * @param audit      records every price override in the audit trail
      */
     DeliveryService(DeliveryRepository deliveries, CatalogApi catalog, StockApi stock, FinanceApi finance, Clock clock,
-                    JdbcTemplate jdbc) {
+                    JdbcTemplate jdbc, AuditApi audit) {
         this.deliveries = deliveries; this.catalog = catalog; this.stock = stock; this.finance = finance; this.clock = clock;
-        this.jdbc = jdbc;
+        this.jdbc = jdbc; this.audit = audit;
     }
     /**
      * Creates a delivery without an idempotency key.
@@ -225,6 +230,11 @@ public class DeliveryService {
         var delivery = deliveries.save(Delivery.open(code, r.customerName().strip(), r.driverName().strip(), r.fromBranchId(),
                 r.destination().strip(), startedAt, r.paymentMethod(), lines, actor.userId(), now));
 
+        // Anyone may sell below or above the list price, so every such sale is written to the owner's audit trail, in
+        // this transaction: the delivery and its audit row exist together or not at all.
+        if (!priced.overrides().isEmpty())
+            audit.record(AuditAction.PRICE_OVERRIDDEN, AuditEntity.DELIVERY, delivery.id(), overrideSummary(code, priced.overrides()));
+
         var source = new SourceRef(SOURCE_TYPE, delivery.id());
         LocalDate on = startedAt.atZone(clock.getZone()).toLocalDate();
 
@@ -272,8 +282,41 @@ public class DeliveryService {
         return new DeliveryQuote(fromBranchId, priced.lines(), Delivery.totalOf(priced.lines()), products, shortfall);
     }
 
-    /** Priced lines and the products they contain (product id to units), in ascending product id for stock locking. */
-    private record PricedLines(List<DeliveryLine> lines, Map<Long, Long> productQuantities) {}
+    /**
+     * Priced lines, the products they contain (product id to units, in ascending product id for stock locking), and
+     * the lines whose price differs from the package's list price.
+     */
+    private record PricedLines(List<DeliveryLine> lines, Map<Long, Long> productQuantities, List<PriceOverride> overrides) {}
+
+    /**
+     * One line sold at a price other than its package's list price.
+     *
+     * @param packageName the package
+     * @param listPrice   the package's price in the catalog at the time of the sale
+     * @param price       the price charged per package
+     * @param quantity    how many packages were sold at that price
+     */
+    record PriceOverride(String packageName, BigDecimal listPrice, BigDecimal price, long quantity) {}
+
+    /**
+     * Describes a delivery's overridden lines for the audit trail, for example
+     * {@code DLV-2026-0012; Small: 75000.00 -> 70000.00 x 2 (-10000.00)}. Holds no customer details.
+     *
+     * @param code      the delivery code
+     * @param overrides the overridden lines, in request order
+     * @return the summary
+     */
+    static String overrideSummary(String code, List<PriceOverride> overrides) {
+        var text = new StringBuilder(code);
+        for (PriceOverride o : overrides) {
+            // The signed difference for the whole line, so a discount reads as negative at a glance.
+            BigDecimal difference = o.price().subtract(o.listPrice()).multiply(BigDecimal.valueOf(o.quantity()));
+            text.append("; ").append(o.packageName()).append(": ").append(o.listPrice().setScale(2).toPlainString())
+                    .append(" -> ").append(o.price().toPlainString()).append(" x ").append(o.quantity())
+                    .append(" (").append(difference.signum() > 0 ? "+" : "").append(difference.toPlainString()).append(')');
+        }
+        return text.toString();
+    }
 
     /**
      * Validates and prices package lines. Shared by {@link #create} and {@link #quote} so a quote can never price
@@ -287,6 +330,7 @@ public class DeliveryService {
      */
     private PricedLines priceLines(List<LineRequest> lineRequests) {
         var lines = new ArrayList<DeliveryLine>();
+        var overrides = new ArrayList<PriceOverride>();
         Map<Long, Long> productQuantities = new TreeMap<>();   // product id -> units to take out of the branch
         var seenPackages = new HashSet<Long>();
         for (LineRequest l : lineRequests) {
@@ -299,6 +343,9 @@ public class DeliveryService {
             if (unitPrice.signum() <= 0) throw new RuleViolation("Price must be greater than zero");
             if (unitPrice.stripTrailingZeros().scale() > 2) throw new RuleViolation("Price cannot have more than 2 decimals");
             unitPrice = unitPrice.setScale(2);
+            // An explicit price equal to the list price is not an override; compareTo ignores scale (75000 = 75000.00).
+            if (unitPrice.compareTo(pkg.price()) != 0)
+                overrides.add(new PriceOverride(pkg.name(), pkg.price(), unitPrice, l.quantity()));
 
             lines.add(new DeliveryLine(pkg.id(), pkg.name(), l.quantity(), unitPrice,
                     unitPrice.multiply(BigDecimal.valueOf(l.quantity()))));
@@ -311,7 +358,7 @@ public class DeliveryService {
                 throw new RuleViolation("The quantity is too large");
             }
         }
-        return new PricedLines(lines, productQuantities);
+        return new PricedLines(lines, productQuantities, overrides);
     }
 
     /**

@@ -22,6 +22,9 @@ import java.time.Instant;
 import java.time.LocalDate;
 import java.util.List;
 import java.util.Optional;
+import kyle.poultry.audit.api.AuditApi;
+import kyle.poultry.audit.api.model.AuditAction;
+import kyle.poultry.audit.api.model.AuditEntity;
 import kyle.poultry.catalog.api.CatalogApi;
 import kyle.poultry.catalog.api.model.PackageItemView;
 import kyle.poultry.catalog.api.model.PackageView;
@@ -76,6 +79,7 @@ class DeliveryServiceUnitTests {
     @Mock StockApi stock;
     @Mock FinanceApi finance;
     @Mock JdbcTemplate jdbc;
+    @Mock AuditApi audit;
 
     /** The service under test, built on the morning clock. */
     private DeliveryService service;
@@ -93,7 +97,7 @@ class DeliveryServiceUnitTests {
      * @return a service wired to this test's mocks
      */
     private DeliveryService serviceAt(Clock clock) {
-        return new DeliveryService(deliveries, catalog, stock, finance, clock, jdbc);
+        return new DeliveryService(deliveries, catalog, stock, finance, clock, jdbc, audit);
     }
 
     /** Package 10 costs 1,000.00 and holds 3 of product 5 and 1 of product 6 (listed out of product order on purpose). */
@@ -175,6 +179,8 @@ class DeliveryServiceUnitTests {
         order.verify(finance).recordCostOfGoods(new BigDecimal("48.33"), day, source, ASSISTANT);
         order.verify(finance).recordPayment(new BigDecimal("2500.50"), PaymentMethod.GCASH, day, source, ASSISTANT);
         verifyNoInteractions(jdbc);
+        // Every line at its list price: nothing for the audit trail.
+        verifyNoInteractions(audit);
     }
 
     /**
@@ -225,8 +231,80 @@ class DeliveryServiceUnitTests {
         assertThatThrownBy(() -> service.create(request(new LineRequest(10, 1, new BigDecimal(price))), OWNER))
                 .isInstanceOf(RuleViolation.class).hasMessageContaining("Price");
 
-        verifyNoInteractions(stock, finance);
+        verifyNoInteractions(stock, finance, audit);
         verify(deliveries, never()).save(any());
+    }
+
+    /**
+     * Selling below the list price writes one audit row for the delivery, naming each overridden line with its list
+     * price, the price charged, the quantity and the difference for the line; lines at list price are left out.
+     */
+    @Test
+    void aPriceBelowTheListPriceIsAudited() {
+        packageA();
+        packageB();
+        repositoryNumbersAndSaves();
+        when(stock.deduct(any(), eq(1L), any(), any(), any())).thenReturn(List.of(out(5, 10, "3.3333"), out(6, 2, "7.5000")));
+
+        service.create(request(new LineRequest(10, 2, new BigDecimal("800")), new LineRequest(11, 1, null)), ASSISTANT);
+
+        verify(audit).record(AuditAction.PRICE_OVERRIDDEN, AuditEntity.DELIVERY, 77,
+                "DLV-2026-0005; Package A: 1000.00 -> 800.00 x 2 (-400.00)");
+    }
+
+    /** A price above the list price is an override too, and every overridden line is listed in request order. */
+    @Test
+    void aPriceAboveTheListPriceIsAuditedWithEveryOverriddenLine() {
+        packageA();
+        packageB();
+        repositoryNumbersAndSaves();
+        when(stock.deduct(any(), eq(1L), any(), any(), any())).thenReturn(List.of(out(5, 7, "3.3333"), out(6, 1, "7.5000")));
+
+        service.create(request(new LineRequest(11, 1, new BigDecimal("600.5")), new LineRequest(10, 1, new BigDecimal("0.01"))), OWNER);
+
+        verify(audit).record(AuditAction.PRICE_OVERRIDDEN, AuditEntity.DELIVERY, 77,
+                "DLV-2026-0005; Package B: 500.50 -> 600.50 x 1 (+100.00); Package A: 1000.00 -> 0.01 x 1 (-999.99)");
+    }
+
+    /** Sending the list price explicitly, in any number of decimals, is not an override. */
+    @Test
+    void anExplicitListPriceIsNotAnOverride() {
+        packageA();
+        repositoryNumbersAndSaves();
+        when(stock.deduct(any(), eq(1L), any(), any(), any())).thenReturn(List.of(out(5, 3, "3.3333"), out(6, 1, "7.5000")));
+
+        service.create(request(new LineRequest(10, 1, new BigDecimal("1000"))), ASSISTANT);
+
+        verifyNoInteractions(audit);
+    }
+
+    /** A quote with an overridden price changes nothing, so it writes no audit row. */
+    @Test
+    void aQuoteWithAnOverrideIsNotAudited() {
+        packageA();
+
+        service.quote(1, List.of(new LineRequest(10, 1, new BigDecimal("800"))));
+
+        verifyNoInteractions(audit);
+    }
+
+    /**
+     * The override is recorded by the service method itself, after the delivery is saved and before stock moves, so it
+     * shares the delivery's transaction (that a failed delivery leaves no row is proved against PostgreSQL by
+     * {@code AuditTrailTests}).
+     */
+    @Test
+    void theOverrideIsAuditedInsideTheDeliveryTransactionBeforeStockMoves() {
+        packageA();
+        repositoryNumbersAndSaves();
+        when(stock.deduct(any(), eq(1L), any(), any(), any())).thenReturn(List.of(out(5, 3, "3.3333"), out(6, 1, "7.5000")));
+
+        service.create(request(new LineRequest(10, 1, new BigDecimal("900"))), ASSISTANT);
+
+        var order = inOrder(deliveries, audit, stock);
+        order.verify(deliveries).save(any(Delivery.class));
+        order.verify(audit).record(eq(AuditAction.PRICE_OVERRIDDEN), eq(AuditEntity.DELIVERY), eq(77L), any());
+        order.verify(stock).deduct(any(), eq(1L), any(), any(), any());
     }
 
     /**

@@ -14,5 +14,7 @@ public enum AuditAction {
     /** A user changed their own password. */
     PASSWORD_CHANGED,
     /** A user signed out, ending all of their sessions. */
-    SIGNED_OUT
+    SIGNED_OUT,
+    /** A delivery was sold below or above a package's list price; the summary lists each changed line. */
+    PRICE_OVERRIDDEN
 }

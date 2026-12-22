@@ -741,14 +741,14 @@ export interface components {
     schemas: {
         AuditView: {
             /** @enum {string} */
-            action?: "CREATED" | "UPDATED" | "PASSWORD_RESET" | "PASSWORD_CHANGED" | "SIGNED_OUT";
+            action?: "CREATED" | "UPDATED" | "PASSWORD_RESET" | "PASSWORD_CHANGED" | "SIGNED_OUT" | "PRICE_OVERRIDDEN";
             /** Format: int64 */
             actorUserId?: number;
             actorUsername?: string;
             /** Format: int64 */
             entityId?: number;
             /** @enum {string} */
-            entityType?: "USER" | "PRODUCT" | "BRANCH" | "PACKAGE";
+            entityType?: "USER" | "PRODUCT" | "BRANCH" | "PACKAGE" | "DELIVERY";
             /** Format: int64 */
             id?: number;
             /** Format: date-time */
@@ -1345,7 +1345,7 @@ export interface operations {
     search: {
         parameters: {
             query?: {
-                entityType?: "USER" | "PRODUCT" | "BRANCH" | "PACKAGE";
+                entityType?: "USER" | "PRODUCT" | "BRANCH" | "PACKAGE" | "DELIVERY";
                 entityId?: number;
                 actorId?: number;
                 from?: string;

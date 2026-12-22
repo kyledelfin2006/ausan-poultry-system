@@ -95,7 +95,7 @@ Two relationships are deliberately **not** foreign keys:
 | Table | Module | Purpose | Mutable? |
 |---|---|---|---|
 | `app_user` | identity | accounts, roles, token version | password, role, active, token version |
-| `audit_log` | audit | who changed users, products, branches, packages | **never** (triggers) |
+| `audit_log` | audit | who changed users, products, branches, packages; delivery price overrides (`entity_type` `DELIVERY`, `action` `PRICE_OVERRIDDEN`) | **never** (triggers) |
 | `branch`, `product` | catalog | the branches; what is bought and sold | name, unit, active |
 | `sales_package`, `package_item` | catalog | a fixed bundle and its price; its contents | price, name, active; **contents never** |
 | `stock_movement` | stock | append-only stock ledger | **never** |
