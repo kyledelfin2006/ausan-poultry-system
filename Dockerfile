@@ -22,6 +22,11 @@ COPY mvnw pom.xml ./
 COPY .mvn .mvn
 # Guard against CRLF checkouts on Windows breaking the shell script.
 RUN sed -i 's/\r$//' mvnw && chmod +x mvnw
+# Without unzip, mvnw silently downloads the .tar.gz instead of the .zip, which fails the wrapper's
+# distributionSha256Sum check (the checksum is for the .zip, the only format mvnw.cmd accepts).
+RUN apt-get update \
+ && apt-get install -y --no-install-recommends unzip \
+ && rm -rf /var/lib/apt/lists/*
 RUN --mount=type=cache,target=/root/.m2 ./mvnw -B -q dependency:go-offline || true
 
 COPY src src
@@ -32,7 +37,10 @@ RUN --mount=type=cache,target=/root/.m2 ./mvnw -B -DskipTests package \
 
 # ---- runtime stage ---------------------------------------------------------
 FROM eclipse-temurin:25-jre-alpine@sha256:69c2a26e9894016e274c880fa542956d005b3755f84db765145185e87405bd89
-RUN addgroup -S app && adduser -S -G app -h /app app
+# Alpine publishes security fixes (busybox, openssl, ...) before the base image is rebuilt with them, and the image
+# scan in CI fails on any fixed HIGH or CRITICAL package. Apply them here; the pinned digest still fixes the JRE itself.
+RUN apk upgrade --no-cache \
+ && addgroup -S app && adduser -S -G app -h /app app
 WORKDIR /app
 
 # Layered jar: rarely-changing layers first for better image caching.

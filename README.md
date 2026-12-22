@@ -9,7 +9,7 @@
   <a href="https://github.com/kyledelfin2006/ausan-poultry-system/actions/workflows/ci.yml"><img alt="CI" src="https://img.shields.io/github/actions/workflow/status/kyledelfin2006/ausan-poultry-system/ci.yml?branch=main&label=CI&logo=github"></a>
   <img alt="CD: image publish, pull-based deploy" src="https://img.shields.io/badge/CD-pull--based-lightgrey?logo=github">
   <img alt="Java 25" src="https://img.shields.io/badge/Java-25-ED8B00?logo=openjdk&logoColor=white">
-  <img alt="Spring Boot 4.2.0" src="https://img.shields.io/badge/Spring%20Boot-4.2.0-6DB33F?logo=springboot&logoColor=white">
+  <img alt="Spring Boot 4.2.1" src="https://img.shields.io/badge/Spring%20Boot-4.2.0-6DB33F?logo=springboot&logoColor=white">
   <img alt="React 19: foundation built" src="https://img.shields.io/badge/React-19%20foundation-61DAFB?logo=react&logoColor=black">
   <img alt="TypeScript" src="https://img.shields.io/badge/TypeScript-5.9-3178C6?logo=typescript&logoColor=white">
   <img alt="PostgreSQL 17" src="https://img.shields.io/badge/PostgreSQL-17-4169E1?logo=postgresql&logoColor=white">
@@ -33,7 +33,7 @@ Before the system, stock, deliveries and money lived in paper logs, notepads and
 | Layer | Technology |
 |---|---|
 | Language / runtime | Java 25 |
-| Framework | Spring Boot 4.2.0 (Web MVC, Data JPA, Security, Validation, Actuator) |
+| Framework | Spring Boot 4.2.1 (Web MVC, Data JPA, Security, Validation, Actuator) |
 | Database | PostgreSQL 17, Flyway migrations |
 | Auth | Stateless JWT (HS256), username and password |
 | API contract | OpenAPI (springdoc), committed as `docs/api/openapi.json` |
@@ -398,7 +398,7 @@ Scheduling examples (cron, Windows Task Scheduler) and a restore drill are in [d
 
 ### Image pinning and updates
 
-Base images are pinned to a tag and a digest (`postgres:17@sha256:…`, `eclipse-temurin:25-*@sha256:…`), so a rebuild uses exactly the image CI scanned. GitHub Actions are pinned to full commit SHAs (the tag in a trailing comment), and the Maven wrapper checks the Maven download against `distributionSha256Sum`. When upgrading Maven, update both `distributionUrl` and the checksum: Maven Central publishes only a SHA-512, so download the zip, check it against that SHA-512, then take its SHA-256; a wrapper update whose checksum does not match fails the build. Dependabot opens weekly update pull requests for Maven, GitHub Actions and Docker, and each runs the full CI.
+Base images are pinned to a tag and a digest (`postgres:17@sha256:…`, `eclipse-temurin:25-*@sha256:…`), so a rebuild starts from exactly the image CI scanned; the runtime stage then runs `apk upgrade`, because Alpine ships security fixes before the base image is rebuilt with them. GitHub Actions are pinned to full commit SHAs (the tag in a trailing comment), and the Maven wrapper checks the Maven download against `distributionSha256Sum`. When upgrading Maven, update both `distributionUrl` and the checksum: Maven Central publishes only a SHA-512, so download the zip, check it against that SHA-512, then take its SHA-256; a wrapper update whose checksum does not match fails the build. Dependabot opens weekly update pull requests for Maven, GitHub Actions and Docker, and each runs the full CI.
 
 ### Docker safety rules
 
