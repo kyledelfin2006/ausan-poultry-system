@@ -19,6 +19,11 @@ server:
     include-stacktrace: never
     include-binding-errors: never
 
+# The OpenAPI document maps every endpoint, owner-only ones included, and any signed-in user could read it. The
+# contract is published in docs/api/openapi.json, so production does not serve it (GET /v3/api-docs is then 404).
+springdoc:
+  api-docs.enabled: false
+
 management:
   endpoints.web.exposure.include: health,info
   endpoint.health.show-details: never

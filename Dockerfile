@@ -1,8 +1,11 @@
 # syntax=docker/dockerfile:1
 
+# Base images are pinned to a digest as well as a tag: the tag says what it is, the digest makes a rebuild use exactly
+# the image CI scanned. Dependabot proposes a new digest when the tag moves (for example a security rebuild).
+
 # ---- UI stage --------------------------------------------------------------
 # Builds the React app; its static files are copied into the jar below, so one image serves UI and API from one origin.
-FROM node:24-alpine AS ui
+FROM node:24-alpine@sha256:deb5d6677935319519001805859a80efb24b45a7e9e291f574809f3b938eba6f AS ui
 WORKDIR /ui
 # Lockfile first so the package layer is cached until dependencies change.
 COPY frontend/package.json frontend/package-lock.json ./
@@ -11,7 +14,7 @@ COPY frontend/ ./
 RUN npm run build
 
 # ---- build stage -----------------------------------------------------------
-FROM eclipse-temurin:25-jdk AS build
+FROM eclipse-temurin:25-jdk@sha256:a3004be8af9de358fb952d3535a3c3475d16d32430b9dff29f91a6fb8f9c8677 AS build
 WORKDIR /workspace
 
 # Wrapper and pom first so the dependency layer is cached until they change.
@@ -28,7 +31,7 @@ RUN --mount=type=cache,target=/root/.m2 ./mvnw -B -DskipTests package \
  && java -Djarmode=tools -jar target/*.jar extract --layers --destination /workspace/layers
 
 # ---- runtime stage ---------------------------------------------------------
-FROM eclipse-temurin:25-jre-alpine
+FROM eclipse-temurin:25-jre-alpine@sha256:69c2a26e9894016e274c880fa542956d005b3755f84db765145185e87405bd89
 RUN addgroup -S app && adduser -S -G app -h /app app
 WORKDIR /app
 

@@ -14,6 +14,8 @@ import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Size;
 import java.time.Duration;
 import java.time.Instant;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ProblemDetail;
@@ -28,11 +30,18 @@ import org.springframework.web.server.ResponseStatusException;
 /**
  * HTTP endpoints under {@code /api/auth}: login (public), and for any logged-in user: who am I, log out, and change
  * one's own password. Internal to the identity module; reached only over HTTP. Login is protected by {@link LoginThrottle} and counted
- * in the {@code ausan.auth.logins} metric (tag {@code outcome}: success, failure or throttled).
+ * in the {@code ausan.auth.logins} metric (tag {@code outcome}: success, failure or throttled). Failed and throttled
+ * logins are also logged at WARN on the {@code kyle.poultry.security} logger with the attempted username and the
+ * caller's address, so a guessing attack can be traced to its source and alerted on from the logs alone.
  */
 @RestController
 @RequestMapping("/api/auth")
 class AuthController {
+    /** Security events (failed and throttled logins), on their own logger so they can be routed and alerted on. */
+    private static final Logger security = LoggerFactory.getLogger("kyle.poultry.security");
+    /** Control characters (line breaks, tabs, escapes) that must not reach a log line from user input. */
+    private static final java.util.regex.Pattern CONTROL = java.util.regex.Pattern.compile("\\p{Cntrl}");
+
     private final AuthService auth;
     private final LoginThrottle throttle;
     private final UserService users;
@@ -77,24 +86,29 @@ class AuthController {
      */
     @PostMapping("/login")
     ResponseEntity<?> login(@Valid @RequestBody LoginRequest r, HttpServletRequest http) {
-        // Throttle key is username (case-insensitive) + address, so one attacker cannot lock out everyone's account.
+        // Throttle key is username (case-insensitive) + address, so one attacker cannot lock out everyone's account;
+        // the address alone is limited too (more loosely), so one client cannot try a few passwords on every account.
         String key = LoginThrottle.key(r.username(), http.getRemoteAddr());
+        String addressKey = LoginThrottle.addressKey(http.getRemoteAddr());
         // Check and count in one atomic step, so parallel guesses cannot all slip past the limit.
-        Duration wait = throttle.acquire(key);
+        Duration wait = throttle.acquireLogin(key, addressKey);
         if (wait != null) {
             // Checked before verifying the password, so a blocked client learns nothing about correctness.
             metrics.counter("ausan.auth.logins", "outcome", "throttled").increment();
+            security.warn("Login throttled for username '{}' from {}", forLog(r.username()), http.getRemoteAddr());
             return tooManyRequests(wait);
         }
         try {
             var response = auth.login(r.username(), r.password());
-            // A success clears the failure counter for this key.
-            throttle.recordSuccess(key);
+            // A success clears this account's failures and takes back its own attempt on the address.
+            throttle.loginSucceeded(key, addressKey);
             metrics.counter("ausan.auth.logins", "outcome", "success").increment();
             return ResponseEntity.ok(response);
         } catch (AuthenticationException e) {
             // The attempt was already counted by acquire(); every kind of failure stays counted, so existence is not revealed.
             metrics.counter("ausan.auth.logins", "outcome", "failure").increment();
+            // The password is never logged; the username and address are what an investigation needs.
+            security.warn("Login failed for username '{}' from {}", forLog(r.username()), http.getRemoteAddr());
             throw new ResponseStatusException(HttpStatus.UNAUTHORIZED, "Invalid username or password");
         }
     }
@@ -155,6 +169,17 @@ class AuthController {
         }
         users.changeOwnPassword(userId, r.currentPassword(), r.newPassword());
         throttle.recordSuccess(key);
+    }
+
+    /**
+     * Makes a client-supplied value safe to put in a log line: control characters such as line breaks are replaced, so
+     * a crafted username cannot forge extra log entries. Its length is already capped by the request validation.
+     *
+     * @param value the raw value
+     * @return the value with every control character replaced by {@code ?}
+     */
+    static String forLog(String value) {
+        return CONTROL.matcher(value).replaceAll("?");
     }
 
     /**

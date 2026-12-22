@@ -34,7 +34,7 @@ Identity is trusted only at the converter: signature and expiry, **then** a data
 
 | Threat | Mitigation | Proven by |
 |---|---|---|
-| Password guessing | BCrypt; 5 attempts per username and direct peer address in 15 minutes, then `429`, counted atomically so parallel guesses cannot exceed it; length-limited input; fixed-size keys; a full throttle table evicts unblocked keys first; own-password change is throttled the same way | `AuthSessionTests` |
+| Password guessing | BCrypt; 5 attempts per username and direct peer address in 15 minutes, then `429`; 20 failures per address across all usernames in 15 minutes (`app.login.address-max-failures`) also give `429`, so one client cannot spray guesses over every account, and a success there takes back only its own attempt; counted atomically so parallel guesses cannot exceed it; length-limited input; fixed-size keys; a full throttle table evicts unblocked keys first; own-password change is throttled the same way | `AuthSessionTests`, `LoginThrottleTests` |
 | Weak passwords | `PasswordPolicy`: 10+ characters, 72-byte cap, blocklist, not the username, not repeated | `PasswordPolicyTests` |
 | Stolen token used after logout | 8-hour lifetime; logout and password change or reset bump `token_version`, killing all of that user's tokens; deactivation checked per request | `AuthSessionTests` |
 | Forged token | HS256 pinned; the secret must be 32+ bytes with 16+ distinct byte values or startup fails | `SecurityPropertiesTests`, `ApiSecurityTests` |
@@ -42,7 +42,7 @@ Identity is trusted only at the converter: signature and expiry, **then** a data
 | Double submit | `Idempotency-Key` on delivery creation | `DeliveryIdempotencyTests` |
 | Repudiation | Audit trail: actor, action, changed fields and request id, in the change's transaction | `AuditTrailTests` |
 | Data exposed to the wrong role | Method-level checks; assistants never receive cost fields; valuation, profit, receipts, audit and actuator are owner-only | `SecurityMatrixTests` (every endpoint x anonymous, assistant, owner) |
-| Leaky errors and logs | Fixed messages for database errors; `prod` hides stack traces; identical login failures; access log holds method, path and status only | `ApiSecurityTests` |
+| Leaky errors and logs | Fixed messages for database errors; `prod` hides stack traces; identical login failures; access log holds method, path and status only; `prod` does not serve `/v3/api-docs` | `ApiSecurityTests`, `ProdApiDocsConfigTests`, `AuthControllerSecurityLogTests` |
 | Cross-site calls | Bearer tokens only, no cookies, so no CSRF surface; CORS deny-by-default; wildcard origins refused at startup | `SecurityHeadersAndCorsTests` |
 | Clickjacking, sniffing | CSP `default-src 'none'; frame-ancestors 'none'`, `X-Frame-Options: DENY`, `nosniff`, `Referrer-Policy: no-referrer`, `Cache-Control: no-store`, HSTS on HTTPS | `SecurityHeadersAndCorsTests` |
 | Assistant doing owner actions | `@RequiresCapability` everywhere; the matrix test fails if an endpoint has no declared access | `SecurityMatrixTests`, `CapabilityTests` |
@@ -56,19 +56,19 @@ Identity is trusted only at the converter: signature and expiry, **then** a data
 - **Authentication.** JWT HS256 with claims `sub`, `username`, `role` (informational), `ver`, `iat`, `exp`. A bootstrap password, a new user's first password and an owner-reset password set `must_change_password`; until changed, business routes allow only profile, logout and password change.
 - **Authorisation.** Two roles. Giving an assistant a capability is one edit in `Capability.grantedTo`; the matrix test, the OpenAPI snapshot (`x-roles`) and `CapabilityTests` fail until it is made on purpose.
 - **Browser access.** No cookies, so CSRF is off on purpose. Keep the token in memory (or `sessionStorage`), never `localStorage` or a URL, and give the UI its own CSP. Set `APP_CORS_ALLOWED_ORIGINS` to the UI's exact origin before the first production deploy; the `prod` default is none. If a cookie is ever introduced, revisit CSRF and credentials first.
-- **Transport.** Production Compose is direct access with `server.forward-headers-strategy=none`, so throttling uses the socket peer and ignores `X-Forwarded-*`. The app's plain-HTTP port is published on all interfaces by default; set `APP_BIND=127.0.0.1` behind a same-host TLS proxy, otherwise treat it as LAN-only. Terminate TLS before internet exposure. Before adding a proxy, configure and verify a trusted address chain and block direct access to the app port.
+- **Transport.** Production Compose is direct access with `server.forward-headers-strategy=none`, so throttling uses the socket peer and ignores `X-Forwarded-*`. Behind a proxy that is not trusted for forwarded headers, every client shares the proxy's address, so the per-address login limit would then apply to all users together. The app's plain-HTTP port is published on all interfaces by default; set `APP_BIND=127.0.0.1` behind a same-host TLS proxy, otherwise treat it as LAN-only. Terminate TLS before internet exposure. Before adding a proxy, configure and verify a trusted address chain and block direct access to the app port.
 - **Data.** Passwords are BCrypt hashes, never returned, logged or audited. The database port is not published in production. Backups hold everything: protect and encrypt them.
 
 ## 5. Observability
 
 - **Request ids.** `RequestIdFilter` runs first, so even rejected requests get one. A safe caller-supplied `X-Request-Id` is echoed, otherwise a UUID is generated. It is in the response header, every log line (`requestId`, plus `userId` once authenticated) and `audit_log.request_id`. To trace a problem, take the id from the client and search the logs.
-- **Logs.** One access line per request from `kyle.poultry.access` (method, path, status, duration; never query strings, bodies, headers or tokens). Development logs text; `prod` logs one JSON object per line. Read them with `docker compose -f compose.prod.yaml logs app --no-log-prefix | jq 'select(.requestId=="...")'`.
+- **Logs.** One access line per request from `kyle.poultry.access` (method, path, status, duration; never query strings, bodies, headers or tokens). Failed and throttled logins are also logged at WARN on `kyle.poultry.security` with the attempted username (control characters replaced) and the caller's address, never the password; in production the address is the socket peer (see Transport). Development logs text; `prod` logs one JSON object per line. Read them with `docker compose -f compose.prod.yaml logs app --no-log-prefix | jq 'select(.requestId=="...")'`.
 - **Metrics.** `ausan.auth.logins{outcome=success|failure|throttled}`, `ausan.auth.logouts`, `ausan.audit.entries{entity,action}`, plus the built-in `http.server.requests`, `jvm.*`, `hikaricp.*`. Business counts come from `http.server.requests` (for example `uri=/api/deliveries`, `method=POST`, `status=201`). Development exposes `health`, `info`, `metrics`, `prometheus` (all but health need an OWNER token); `prod` exposes only `health` and `info`. To scrape in production, move management to an unpublished port (`management.server.port=8081`) and update the container healthcheck, since that moves `/actuator/health` too.
-- **Alerts worth setting.** Bursts of failed or throttled logins; rising 5xx; audit entries outside working hours; `hikaricp_connections_pending > 0`; repeated container restarts.
+- **Alerts worth setting.** Bursts of failed or throttled logins (count `kyle.poultry.security` WARN lines per address and per username: many usernames from one address is password spraying); rising 5xx; audit entries outside working hours; `hikaricp_connections_pending > 0`; repeated container restarts.
 
 ## 6. Known gaps (decide before wider exposure)
 
-1. No multi-factor authentication and no lockout beyond the per-address throttle.
+1. No multi-factor authentication and no account lockout beyond the throttles (per username + address, and per address). A slow attack spread over many addresses is only limited per address; the WARN log lines make it visible.
 2. No global rate limit and no request-size limit beyond the server default; use a reverse proxy when public.
 3. The login throttle is in memory and per instance; use a shared store before scaling out.
 4. One shared signing secret; rotating it logs everyone out (the documented procedure).

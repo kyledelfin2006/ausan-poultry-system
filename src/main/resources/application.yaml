@@ -20,6 +20,11 @@ app:
     owner-username: ${APP_BOOTSTRAP_OWNER_USERNAME:}
     owner-password: ${APP_BOOTSTRAP_OWNER_PASSWORD:}
     require-password-change: true
+  login:
+    # Failed logins allowed from one address, across all usernames, per 15-minute window (each username also has its
+    # own limit of 5). Stops one client trying a few passwords on every account. Behind a proxy, every client shares
+    # the proxy's address unless forwarded headers are trusted (docs/security.md).
+    address-max-failures: 20
   exports:
     # CSV downloads that may run at once; each holds a database connection until the client has the whole file.
     max-concurrent: 3

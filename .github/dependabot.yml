@@ -24,3 +24,9 @@ updates:
     directory: /
     schedule:
       interval: weekly
+
+  # The PostgreSQL image in the compose files is pinned by digest too; keep it current.
+  - package-ecosystem: docker-compose
+    directory: /
+    schedule:
+      interval: weekly
