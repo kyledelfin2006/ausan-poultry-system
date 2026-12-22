@@ -398,7 +398,7 @@ Scheduling examples (cron, Windows Task Scheduler) and a restore drill are in [d
 
 ### Image pinning and updates
 
-Base images are pinned to a tag and a digest (`postgres:17@sha256:…`, `eclipse-temurin:25-*@sha256:…`), so a rebuild uses exactly the image CI scanned. GitHub Actions are pinned to full commit SHAs (the tag in a trailing comment), and the Maven wrapper checks the Maven download against `distributionSha256Sum`; when upgrading Maven, update both `distributionUrl` and the checksum. Dependabot opens weekly update pull requests for Maven, GitHub Actions and Docker, and each runs the full CI.
+Base images are pinned to a tag and a digest (`postgres:17@sha256:…`, `eclipse-temurin:25-*@sha256:…`), so a rebuild uses exactly the image CI scanned. GitHub Actions are pinned to full commit SHAs (the tag in a trailing comment). The Maven wrapper accepts a `distributionSha256Sum` check on the Maven download; it is not set for Maven 3.10.3 yet, because Maven Central publishes only a SHA-512 for it. Dependabot opens weekly update pull requests for Maven, GitHub Actions and Docker, and each runs the full CI.
 
 ### Docker safety rules
 
