@@ -44,7 +44,7 @@ flowchart TD
 - **Audit trail.** Who changed users, products, branches and packages, and what; and every delivery sold at a price other than the package's list price (staff may override the price, and the owner sees each override with who made it).
 - **Two roles** with cost and profit hidden from assistants.
 
-Out of scope: GPS and routing, a driver app, payroll, transfers between branches, multiple currencies. The web frontend (React) is not built yet.
+Out of scope: GPS and routing, a driver app, payroll, transfers between branches, multiple currencies.
 
 ## Glossary
 
