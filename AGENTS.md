@@ -27,7 +27,7 @@ Tests: JUnit 5, Mockito, AssertJ, Testcontainers, ArchUnit, JaCoCo. The shell is
 ./mvnw test -Dgroups=integration                # PostgreSQL tests (Docker required)
 ./mvnw -Dtest=DeliveryServiceUnitTests test     # one class
 ./mvnw javadoc:javadoc                          # Javadoc lint (-Xdoclint:all,-missing)
-docker compose up -d                            # local PostgreSQL (compose.yaml)
+docker compose up -d                            # local PostgreSQL (compose.yaml; needs .env)
 npm --prefix frontend test                      # UI tests (also: run lint, typecheck, build, api:check)
 ```
 
@@ -92,7 +92,7 @@ decision, replace its entry and say why. Deeper detail: [overview](docs/architec
 Stateless HS256 JWT, **re-checked against the database on every request** (inactive or missing user is 401; the role
 comes from the database, not the token). Logout and password change bump `app_user.token_version`. Login is
 throttled. CORS is deny-by-default. The JWT secret has no default (32+ bytes, 16+ distinct byte values) and the app
-refuses to start without it. Never commit secrets; `.env` is gitignored, `.env.example` is the template. Never log or
+refuses to start without it. Never commit secrets; `.env` and `.env.*` are gitignored, `.env.example` is the template. Never log or
 audit passwords or tokens. Authorization is tested by a security matrix. See [docs/security.md](docs/security.md).
 
 ## Database and migrations
