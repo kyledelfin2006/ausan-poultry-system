@@ -138,7 +138,7 @@ schtasks /Create /TN "Ausan backup" /SC DAILY /ST 02:00 /TR "bash -lc 'cd /c/aus
 
 ```bash
 docker compose -f compose.prod.yaml --env-file .env exec -T postgres psql -U poultry -d postgres -c "create database drill"
-# make a copy of .env with POSTGRES_DB=drill, then:
+# copy .env to .env.drill (git-ignored; it holds the real secrets, so delete it afterwards), set POSTGRES_DB=drill in it, then:
 COMPOSE_ENV=.env.drill ./scripts/restore.sh ./backups/ausan-20261120-020000.dump
 docker compose -f compose.prod.yaml --env-file .env exec -T postgres psql -U poultry -d drill -c "select count(*) from financial_entry"
 docker compose -f compose.prod.yaml --env-file .env exec -T postgres psql -U poultry -d postgres -c "drop database drill"
@@ -187,6 +187,7 @@ The app refuses to start with `demo` and `prod` together. Do not point demo mode
 | Symptom | Check |
 |---|---|
 | `set APP_SECURITY_JWT_SECRET in .env` on `up` | A required variable is missing; compose refuses to start without it. |
+| `set POSTGRES_PASSWORD in .env` when starting in development | `compose.yaml` needs a `.env` file: copy `.env.example` and set the values (README, *Installation*). |
 | App restarts repeatedly | `docker compose ... logs app`. Common: secret shorter than 32 bytes, wrong DB password, failed migration. |
 | `unhealthy` | The healthcheck calls `/actuator/health` inside the container; look for startup errors in the logs (start period is 60 s). |
 | 401 for everyone after a restart | The JWT secret changed. Log in again. |

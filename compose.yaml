@@ -1,12 +1,14 @@
+# Development PostgreSQL only; Spring Boot starts it with the app. The password comes from .env (see .env.example),
+# which Compose reads from this directory by itself. No secrets live in this file.
 services:
   postgres:
     image: postgres:17@sha256:1b1eb5b6a5814539681da4115da7c68dba070af277f94e0a771b05d3b2ff4b3a
     environment:
-      POSTGRES_DB: poultry
-      POSTGRES_USER: poultry
-      POSTGRES_PASSWORD: poultry
+      POSTGRES_DB: ${POSTGRES_DB:-poultry}
+      POSTGRES_USER: ${POSTGRES_USER:-poultry}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in .env}
     ports:
-      - "127.0.0.1:5432:5432"
+      - "127.0.0.1:${POSTGRES_PORT:-5432}:5432"
     volumes:
       - pgdata:/var/lib/postgresql/data
 volumes:

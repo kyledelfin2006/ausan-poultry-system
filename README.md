@@ -133,7 +133,7 @@ Full detail: [architecture overview](docs/architecture/overview.md), [data model
 
 ### Installation
 
-The dev `compose.yaml` starts PostgreSQL automatically when the app starts (Spring Boot docker-compose support).
+The dev `compose.yaml` starts PostgreSQL automatically when the app starts (Spring Boot docker-compose support). Its password, the signing key and the first owner come from a git-ignored `.env` file.
 
 PowerShell:
 
@@ -141,16 +141,16 @@ PowerShell:
 git clone https://github.com/kyledelfin2006/ausan-poultry-system.git
 cd ausan-poultry-system
 
-# Signing key: generate a random value (32+ bytes and 16+ distinct byte values)
-$env:APP_SECURITY_JWT_SECRET = [Convert]::ToBase64String([Security.Cryptography.RandomNumberGenerator]::GetBytes(48))
-# Creates the first OWNER if the user table is empty
-$env:APP_BOOTSTRAP_OWNER_USERNAME = "owner"
-$env:APP_BOOTSTRAP_OWNER_PASSWORD = "dev-owner-password"
+# Once: create .env, then replace every placeholder in it (the file says how to generate each value)
+Copy-Item .env.example .env
+
+# In each new terminal: load .env into the session (Compose reads the file itself; the app reads the environment)
+Get-Content .env | Where-Object { $_ -match '^[A-Z_]+=.' } | ForEach-Object { $name, $value = $_ -split '=', 2; Set-Item "Env:$name" $value }
 
 ./mvnw spring-boot:run
 ```
 
-bash: `export` the same three variables, then `./mvnw spring-boot:run`.
+bash: `cp .env.example .env`, edit it, then `set -a; . ./.env; set +a` and `./mvnw spring-boot:run`.
 
 The API is then on <http://localhost:8080>. Log in and call it as shown in the [integration guide](docs/api/integration-guide.md).
 
@@ -275,7 +275,7 @@ Both drop and rebuild the schema with Flyway and sign everyone out (`POST /api/d
 
 ### Environment Variables
 
-All production settings come from a `.env` file (template: [.env.example](.env.example); `.env` is git-ignored). Compose refuses to start if a required value is missing.
+All production settings, and the development database password, come from a `.env` file (template: [.env.example](.env.example); `.env` and copies such as `.env.drill` are git-ignored). Compose refuses to start if a required value is missing. The "Required" column is for production; the development `compose.yaml` requires only `POSTGRES_PASSWORD`.
 
 | Variable | Required | Purpose |
 |---|---|---|
@@ -284,6 +284,7 @@ All production settings come from a `.env` file (template: [.env.example](.env.e
 | `APP_SECURITY_JWT_SECRET` | yes | HS256 signing key, 32+ bytes and 16+ distinct byte values. Changing it logs everyone out |
 | `APP_BOOTSTRAP_OWNER_USERNAME`, `_PASSWORD` | first start only | Creates the first OWNER, who must change the bootstrap password before using other API routes; remove afterwards |
 | `APP_CORS_ALLOWED_ORIGINS` | no | Exact frontend origins, comma-separated; empty means same-origin only |
+| `POSTGRES_PORT` | no | Development only: host port of the database (default 5432) |
 | `APP_PORT` | no | Host port for the API (default 8080) |
 | `JAVA_OPTS` | no | JVM flags (default `-XX:MaxRAMPercentage=75`) |
 
@@ -350,10 +351,10 @@ Production runs two containers, `app` and `postgres`, on one private Compose net
 | File | Purpose |
 |---|---|
 | `Dockerfile` | Multi-stage build of the application image |
-| `compose.yaml` | Development: PostgreSQL only (the app runs from your IDE or `mvnw`) |
+| `compose.yaml` | Development: PostgreSQL only, password from `.env` (the app runs from your IDE or `mvnw`) |
 | `compose.prod.yaml` | Production: app + PostgreSQL, settings from `.env` |
 | `compose.demo.yaml` | Demo: the app image in demo mode + an in-memory PostgreSQL; no `.env`, works offline once built |
-| `.env.example` | Template for production settings |
+| `.env.example` | Template for `.env` (development and production settings) |
 | `.dockerignore` | Keeps the build context small |
 | `scripts/backup.sh`, `scripts/restore.sh` | Backup and restore (bash; on Windows use Git Bash or WSL) |
 
@@ -366,7 +367,9 @@ Production runs two containers, `app` and `postgres`, on one private Compose net
 
 ### Local stack (compose.yaml)
 
-`compose.yaml` runs only `postgres:17` (database, user and password `poultry`, port `5432` on localhost only, volume `pgdata`). Spring Boot's docker-compose support starts it with the app. Do not reuse these credentials anywhere real.
+`compose.yaml` runs only `postgres:17` (port `5432` on localhost only, or `POSTGRES_PORT` from `.env` if that is taken; volume `pgdata`). `POSTGRES_PASSWORD` comes from `.env` and is required; the database and user default to `poultry`. Spring Boot's docker-compose support starts it with the app and reads the credentials from the container.
+
+PostgreSQL keeps the password the volume was created with. A `pgdata` volume from before `.env` was used still has the password `poultry`: either set `POSTGRES_PASSWORD=poultry` in the development `.env`, or start over with `docker compose down -v` (deletes the development data).
 
 ### Demo stack (compose.demo.yaml)
 
@@ -392,7 +395,7 @@ Scheduling examples (cron, Windows Task Scheduler) and a restore drill are in [d
 
 ### Networking, ports, volumes, and health
 
-- **Ports:** the app is published on `${APP_PORT:-8080}`; PostgreSQL is **not** published in production (only the app can reach it). Development publishes `5432` on `127.0.0.1` only.
+- **Ports:** the app is published on `${APP_PORT:-8080}`; PostgreSQL is **not** published in production (only the app can reach it). Development publishes `${POSTGRES_PORT:-5432}` on `127.0.0.1` only.
 - **Volumes:** `pgdata` (named `ausan_pgdata` in production) holds the database and survives rebuilds.
 - **Health:** PostgreSQL uses `pg_isready`; the app uses `/actuator/health`. In production only `/actuator/health` and `info` are exposed.
 
@@ -402,7 +405,7 @@ Base images are pinned to a tag and a digest (`postgres:17@sha256:…`, `eclipse
 
 ### Docker safety rules
 
-- Never commit `.env`; keep production passwords long and random.
+- Never commit `.env` or a copy of it; keep production passwords long and random.
 - Do not publish the PostgreSQL port in production.
 - Do not run `docker compose down -v` (or delete `ausan_pgdata`) unless you mean to destroy the data; take a backup first.
 - Production Compose ignores forwarded headers. If adding a proxy, verify its trusted address chain and header behavior before enabling forwarded-header support.

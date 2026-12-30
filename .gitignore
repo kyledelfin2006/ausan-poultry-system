@@ -32,8 +32,10 @@ build/
 ### VS Code ###
 .vscode/
 
-# Local secrets
+# Local secrets: .env and every copy of it (.env.drill, .env.local, ...); only the template is tracked
 .env
+.env.*
+!.env.example
 backups/
 
 # Deploy host: the state and log written by scripts/deploy.ps1
