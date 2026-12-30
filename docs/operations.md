@@ -13,7 +13,7 @@ git clone https://github.com/kyledelfin2006/ausan-poultry-system.git; cd ausan-p
 Copy-Item .env.example .env
 ```
 
-Edit `.env` and replace every placeholder:
+Edit `.env` and replace every placeholder. In passwords and secrets use only letters, digits and `_ - + / =`, without quotes: Compose replaces `$NAME` inside a value, so the app would get a different password from the one you typed. Generate a safe password with `openssl rand -hex 24`, or in PowerShell 7 `[Convert]::ToHexString([Security.Cryptography.RandomNumberGenerator]::GetBytes(24))`.
 
 - `POSTGRES_PASSWORD` and `SPRING_DATASOURCE_PASSWORD`: the same long random value.
 - `APP_SECURITY_JWT_SECRET`: at least 32 bytes with 16 or more distinct byte values. Generate: `openssl rand -base64 48`, or in PowerShell `[Convert]::ToBase64String([Security.Cryptography.RandomNumberGenerator]::GetBytes(48))`.
