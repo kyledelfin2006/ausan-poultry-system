@@ -152,6 +152,8 @@ Get-Content .env | Where-Object { $_ -match '^[A-Z_]+=.' } | ForEach-Object { $n
 
 bash: `cp .env.example .env`, edit it, then `set -a; . ./.env; set +a` and `./mvnw spring-boot:run`.
 
+**Passwords in `.env`:** use only letters, digits and `_ - + / =`, without quotes. Compose and bash replace `$NAME` inside a value, bash also breaks on spaces and `&`, and PowerShell keeps quotes, so the app would get a different password from the one you typed. Generate a safe one with `openssl rand -hex 24`, or in PowerShell 7 `[Convert]::ToHexString([Security.Cryptography.RandomNumberGenerator]::GetBytes(24))`.
+
 The API is then on <http://localhost:8080>. Log in and call it as shown in the [integration guide](docs/api/integration-guide.md).
 
 ### Run with Docker (offline)
